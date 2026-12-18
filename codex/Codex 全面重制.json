@@ -1,0 +1,94 @@
+{
+  "format": "codex_full_reset_agent_task",
+  "format_version": 1,
+  "status": "approval_gated",
+  "target": "以 OpenAI 官方 GPT-6.3 Astra 迁移与 Codex 配置建议为依据，全面盘点并现代化 Codex，使规则简短、能力按需开启、个人数据可恢复。",
+  "execution_contract": {
+    "inspect_local_configuration": true,
+    "never_print_raw_config": true,
+    "default_action": "只读盘点和逐文件差异预览",
+    "write_gate": "只读审查后展示确切差异。用户明确批准的文件和修改才可写入，自动模式不接受私有草案。",
+    "automatic_scope": "只执行确定、受管理、无歧义的更新；配置不兼容或用户自定义项无法归属时跳过并继续安全项。",
+    "rollback": "每个发生写入的文件先做私有校验备份，原子替换、回读，失败时只恢复本次写入。",
+    "codex_memory": "先盘点。清空或启停由用户在 Codex 官方设置单独确认。不得由脚本或 Agent 删除自动记忆目录。",
+    "secrets": "不把 Token、API key、cookie、账号、私人提示词正文写入报告或交接。",
+    "outside_scope": [
+      "调度工具与其他应用配置",
+      "其他 AI 工具自身配置",
+      "项目代码与业务数据",
+      "账号登录与密钥",
+      "提交、推送或部署"
+    ]
+  },
+  "steps": [
+    {
+      "id": "C1",
+      "action": "确定 CODEX_HOME。读取 AGENTS.override.md、AGENTS.md、Codex 配置、系统 requirements 与规则容量限制，沿指定项目路径解析 AGENTS.md 实际发现顺序及 override。",
+      "complete_when": "逐项报告路径、作用域、是否生效、字节数与截断风险，不输出原文。"
+    },
+    {
+      "id": "C2",
+      "action": "盘点模型和 reasoning 设置、profiles、自定义 developer instructions、model instructions、Skills、MCP、hooks、插件、marketplaces、自定义 Agent 与缓存指令入口。搜索限定在 Codex home 及用户明确指定项目。",
+      "complete_when": "分类报告数量、路径和模型绑定。MCP ID 与 hook 内容可脱敏。保留配置原文只用于本地比较。"
+    },
+    {
+      "id": "C3",
+      "action": "检查 memories 与 memories_v2 状态以及生成和使用开关。不读取或复制历史会话。读取到的自动记忆只作帮助回忆的线索。",
+      "complete_when": "区分 feature 开关、use/generate 开关及文件存在状态。不把缺失目录解释成关闭。"
+    },
+    {
+      "id": "C4",
+      "action": "依据 GPT-6.3 Astra 的官方迁移说明，仅提出改动当前官方模型明确不兼容的设置以及确认过时、重复的规则。保留项目工作约定、确认流程、功能依赖和个人数据。每个候选项标明证据、影响和是否可回滚。",
+      "complete_when": "AGENTS.md、config.toml、Skills、MCP、hooks、插件、Agent 和记忆分别有保留/更新/停用建议。未知归属默认保留。"
+    },
+    {
+      "id": "C5",
+      "action": "输出完整的脱敏预览与独立验证方案。固定代表任务，用原设置与候选设置对照效果和费用。Codex 登录或模型可见不等于成功推理，不自动发送模型请求。",
+      "complete_when": "每项候选变更可逐条批准或拒绝，执行前置和回滚条件清楚。"
+    },
+    {
+      "id": "C6",
+      "action": "仅按批准的确切差异执行。用户选择全自动模式时，也只处理明确策略允许的项，继续其他安全项，记录所有跳过项。登录由用户在官方客户端完成。",
+      "complete_when": "备份、写入、读取回验逐项通过。未授权文件未变。失败项已安全回退。"
+    },
+    {
+      "id": "C7",
+      "action": "交付状态、实际命令和退出码、受影响文件、备份编号、未验证项与重启要求。Codex 自动记忆需清理时，给出 Settings > Personalization 的官方操作提示并等待用户自己确认。",
+      "complete_when": "没有将静态配置变更冒充为模型推理验证。"
+    }
+  ],
+  "acceptance": [
+    "低于当前配置上限，生效规则无意外遮蔽或重复。",
+    "未静默重定向自定义 model provider、base URL 或 profile。",
+    "未用历史默认值猜测用户规则是否失效。",
+    "MCP、Skills、插件、Hooks 仅逐项审计，不全删。",
+    "Codex 自动记忆仅经用户官方设置单独清理。",
+    "用相同代表任务验证行为变化，费用或登录状态无法核验时如实标记。"
+  ],
+  "official_references": [
+    {
+      "title": "GPT-6.3 Astra migration and prompting",
+      "url": "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra.md"
+    },
+    {
+      "title": "Codex custom instructions with AGENTS.md",
+      "url": "https://learn.chatgpt.com/docs/agent-configuration/agents-md"
+    },
+    {
+      "title": "Codex memories",
+      "url": "https://learn.chatgpt.com/docs/customization/memories?surface=app"
+    }
+  ],
+  "name": "Codex 全面重制",
+  "rules": [
+    "独立判断。用户提出质疑时复核证据。依据充分就解释结论，有疑问先核实，发现错误就具体纠正。",
+    "完成任务。方法失败时，在授权范围内换可行路径并验证。部分受阻就先完成其余工作，说明影响和未验证项。改变交付目标、扩大权限或增加费用前取得对应授权。",
+    "汇报进度。长任务支持中途消息时，约每 60 秒在自然节点简报实质进展、卡点和下一步，随后继续。重大风险及时说明，等待期间无变化可跳过。"
+  ],
+  "local_workflow": [
+    "在项目根目录运行 .\\Paseo-Easy.cmd --mode plan --scope codex --json。缺少脚本时按步骤只读检查，提供差异，由用户选择应用方式。",
+    "直接使用发现的实际文件，无需用户复制配置。仅在用户授权的本机私有目录中准备完整规则候选与保留未修改字段的 TOML 候选，先展示逐项脱敏差异。禁止把含密钥的原始文件复制进仓库或传给外部服务。",
+    "使用 --rules 和 --config-draft 传递已准备的候选，可只传一项。先执行 plan，核对报告中的 token。只有用户明确批准该次差异后，才在参数相同的 guided 模式追加 --approve 和该 token。未批准则停在预览。",
+    "按清单保留必要约束。只将证据明确、可验证的改动列为候选，逐项记录回滚编号。原生自动记忆清空由本人在官方设置确认。"
+  ]
+}

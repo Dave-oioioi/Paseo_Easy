@@ -14,3 +14,5 @@ desktop.ini
 *.backup
 config.json
 *.local.json
+__pycache__/
+*.py[cod]

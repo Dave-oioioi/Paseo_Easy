@@ -1,0 +1,27 @@
+{
+  "1.0": {
+    "prompt": "8f61bcf82ef6db24ebbd667ae61efd4d612075c55af3935aa65b45209084403d",
+    "profiles": {
+      "paseo-easy-daily": "21e0a6c10aa49aeb9134b3349b3738d64edd591d0ad0ec128eca3b096ae62626",
+      "paseo-easy-coordinator": "f663732e3127bf933ffd1c7430fa3e1853efb565f2d01b6741c03eb85f46a490",
+      "paseo-easy-coder": "2447c092d7ab158c5bc428f5443c16d2898efd35567cc69bfec314baa99efa30",
+      "paseo-easy-tester": "1fb0d7e0d5c6b8d853470972ce9bb2d147e8a7dcef81d70ce83f6c04b5c428a4",
+      "paseo-easy-advisor": "a010f9a394a4cda73846a65e1f0a66c0a9d08306e0ccbc92a25de8dceba08ab0",
+      "paseo-easy-research": "c6e93afb37c5b0f069c28f342344f7909c61b35ac65dfdea002fc68aab05dfcb",
+      "paseo-easy-operator": "da7b4ebf416c335c3c0d2faa6a1d43889ca23208ff1ba2208c463db11f6f02e3",
+      "paseo-easy-fallback": "1af89fe50877838d47a43793c561580c9dd4ddcf72bed7133c9613807d4a2e25"
+    }
+  },
+  "2.1": {
+    "prompt": "33fc294e8299101d5030e9966aab0ef560c76641b3e76d66fda9b633494e609b",
+    "profiles": {
+      "paseo-easy-coordinator": "cee7fb3d2b6877a6f9d00ebc2edbb0cea07225a0396c197e6c20f289e72019fd",
+      "paseo-easy-daily": "7a77a0cc0bafb3abe85dd9c8f0b54bf357fb893c415c75ccf845f45d45b56e18",
+      "paseo-easy-coder": "7fb68706e3190872524b015826bedee8a9c40d25a8518bc0bd290cf7a51b8417",
+      "paseo-easy-tester": "fed9f921c140ef50c7ef4bda411c5066e44fd8d4fcd6e1e496a756573ca9d2d2",
+      "paseo-easy-advisor": "70173610859156517d8feffeabcae3d8770b73a93cbdadbc605213bc2847ce1c",
+      "paseo-easy-research": "7b2d23c088c3a1f2e2c652c808f32833633f28f43fb7196a3af67a8c1b552431",
+      "paseo-easy-operator": "32838312458dd90d70f28be5e09f86bb1e3b7bce09a2d3adb7f2cb88bac7ea9d"
+    }
+  }
+}
