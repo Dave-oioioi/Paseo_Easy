@@ -28,8 +28,14 @@ def info(home):
         result["providers"][provider]=dict(available=True,modes=["auto","default","plan","build","full access"],
                                           models={})
     for r in SPEC["daemon"]["agentProfiles"]:
-        result["providers"][r["provider"]]["models"]["fixture-model"]=["default","medium","high"]
-    result["providers"]["codex"]["models"][codex.ASTRA]=["medium"]
+        models = result["providers"][r["provider"]]["models"]
+        models["fixture-model"]=["default","medium","high"]
+        if r.get("model"):
+            opts = set(models.get(r["model"], [])) | {"default", "medium", "high", "max"}
+            if r.get("thinkingOptionId"):
+                opts.add(r["thinkingOptionId"])
+            models[r["model"]] = sorted(opts)
+    result["providers"]["codex"]["models"][codex.ASTRA]=["medium","high"]
     return result
 
 
@@ -181,8 +187,9 @@ class Isolated(unittest.TestCase):
 
     def test_dynamic_roles_and_single_confirmation(self):
         daemon=paseo.policy(ROOT)["daemon"]
-        self.assertEqual(sum(r["modeId"]=="full-access" for r in daemon["agentProfiles"]),6)
-        self.assertTrue(all("model" not in r and "thinkingOptionId" not in r
+        self.assertEqual(sum(r["modeId"]=="full-access" for r in daemon["agentProfiles"]),5)
+        self.assertEqual(sum(r["modeId"]=="build" for r in daemon["agentProfiles"]),3)
+        self.assertTrue(all(r.get("model") and r.get("thinkingOptionId")
                             for r in daemon["agentProfiles"]))
         for phrase in ["一次弹窗","调整","推荐项在前","不代表同意","不再派工","自验"]:
             self.assertIn(phrase,daemon["appendSystemPrompt"]+daemon["agentProfiles"][0]["systemPrompt"])

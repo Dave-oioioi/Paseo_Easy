@@ -48,6 +48,7 @@ def targets(args):
     if args.scope != "codex":
         home = Path(args.paseo_home or os.getenv("PASEO_HOME") or Path.home() / ".paseo")
         files["paseo"] = home / "config.json"
+        files["better_translation"] = home / "plugin-settings" / "better-paseo" / "timeline-translation.json"
     return files
 
 
@@ -108,12 +109,16 @@ def commit(plan, cli, keys=None):
                 paseo.validate(paseo.parse(actual))
             elif key == "toml":
                 codex.toml(actual)
-    if "paseo" in selected:
+    if "paseo" in selected or "better_translation" in selected:
         home = plan.targets["paseo"].parent
         if not cli or not probe.same_local(probe.cli_json(cli, home, "daemon", "status"), home):
             plan.skip("Paseo", "服务目标已变化，跳过写入")
-            selected.pop("paseo")
-            plan.changes.pop("paseo")
+            for k in ("paseo", "better_translation"):
+                selected.pop(k, None)
+                plan.changes.pop(k, None)
+    if "better_translation" in selected:
+        tdir = local(plan.targets["better_translation"].parent)
+        tdir.mkdir(parents=True, exist_ok=True)
     return apply(selected, plan.targets, state_dir() / "backups", verify)
 
 
@@ -127,8 +132,16 @@ def apply_plan(draft, cli, scope, report):
     if scope != "paseo":
         stages.append(("Codex", ["rules", "toml"]))
     if scope != "codex":
-        stages.append(("Paseo", ["paseo"]))
+        stages.append(("Paseo", ["paseo", "better_translation"]))
     for name, keys in stages:
+        if name == "Paseo":
+            to_install = draft.audit.get("paseo", {}).get("plugins_to_install") or []
+            if to_install and cli:
+                home = draft.targets["paseo"].parent
+                for item in to_install:
+                    ok = probe.install_plugin(cli, home, item["registry"])
+                    if not ok:
+                        draft.skip(f"插件 {item['id']}", f"安装未成功，可在 Paseo 插件市场手动安装 {item['registry']}")
         if not any(key in draft.changes for key in keys):
             continue
         # Codex changes complete before Paseo receives the complete replacement.
@@ -137,7 +150,7 @@ def apply_plan(draft, cli, scope, report):
             if backup:
                 report["backup_ids"].append(backup)
                 report["written"].extend(key for key in keys if key in draft.changes)
-            if "paseo" in keys and backup:
+            if ("paseo" in keys or "better_translation" in keys) and backup:
                 try:
                     status = probe.reload_local(cli, draft.targets["paseo"].parent)
                     report["reload"] = status

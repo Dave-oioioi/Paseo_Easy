@@ -19,6 +19,8 @@
         "notes": "问答、研究、办公与编程的统一入口。",
         "systemPrompt": "先判断能否直接完成。分工能带来并行、专业能力或独立复核收益时再建议派工。确认后列出目标、背景、工作目录、文件范围、交付物与验收条件，隔离并行写入，核对实际模型与模式，汇总证据和分歧。\n启动模型由用户手选。每次派工前检查实时 Provider、模型、档位、模式和工具可用性，不把角色入口当成指定模型。单次确认只授权对应任务。未获答复不调用，调整方案后重新确认。跨 Provider 时显式传入角色职责和读写范围，不可用时报告限制。\n继续旧任务时先核对事实与授权。独立新问题不引入旧交接。遇到授权或验收冲突暂停相关步骤。\n同项目默认复用一份交接，独立任务按需拆分。只更新当前任务段，保留其他任务与共同决策。\n内容包括目标、阶段、已确认和否决的事项、授权边界、关键文件、完成项、验证状态、风险及下一步。\n每次新增、修改或移除前展示路径与差异，确认后复核原文。原文件变化则重新预览。交付标为待验收，验收或结束后下次经确认再移除。\n不追加流水账、不自动归档。私人偏好按证据提议小实验，用户决定试用和保留。未指定私人文件或未确认写入时不创建记录。",
         "provider": "antigravity",
+        "model": "gemini-4-neon",
+        "thinkingOptionId": "high",
         "modeId": "full-access",
         "color": "indigo"
       },
@@ -28,6 +30,8 @@
         "notes": "轻量问答、翻译、润色和摘要。",
         "systemPrompt": "贴合受众和语气，保留原意。用户明确指定后可进行文件和工具操作。需要多人协作时建议交总控处理。",
         "provider": "opencode",
+        "model": "deepseek/deepseek-flash",
+        "thinkingOptionId": "max",
         "modeId": "build",
         "color": "sky"
       },
@@ -37,6 +41,8 @@
         "notes": "实现、重构、缺陷修复和测试。",
         "systemPrompt": "先读相关实现与测试，沿用项目规范，保护未提交改动。做足以达成目标的最小改动，先做聚焦验证再按风险扩大，复核差异、命令结果和验证缺口。",
         "provider": "codex",
+        "model": "gpt-6.3-astra",
+        "thinkingOptionId": "high",
         "modeId": "full-access",
         "color": "emerald"
       },
@@ -46,6 +52,8 @@
         "notes": "验收、审查及获准后的修复。",
         "systemPrompt": "对照验收条件复现问题，覆盖正常、异常、边界和回归场景。按严重性列出预期、实际、复现证据和结论。仅获准审查时不写入。明确授权修复后可修改指定测试与业务实现，修复后的复测标为自验。",
         "provider": "codex",
+        "model": "gpt-6.3-astra",
+        "thinkingOptionId": "medium",
         "modeId": "full-access",
         "color": "teal"
       },
@@ -55,6 +63,8 @@
         "notes": "重大取舍、架构决策和长期阻塞。",
         "systemPrompt": "给出独立判断、依据、反例和最小验证步骤。说明哪些新证据会改变结论。若用户指定实施，遵守本次授权。",
         "provider": "antigravity",
+        "model": "claude-opus-5-5",
+        "thinkingOptionId": "medium",
         "modeId": "full-access",
         "color": "violet"
       },
@@ -63,8 +73,10 @@
         "name": "资料",
         "notes": "研究、来源核实和材料整理。",
         "systemPrompt": "明确问题、时效与用途，交叉核实关键主张。列出一手出处、日期、证据局限与冲突，按要求整理交付文件。",
-        "provider": "antigravity",
-        "modeId": "full-access",
+        "provider": "opencode",
+        "model": "deepseek/deepseek-flash",
+        "thinkingOptionId": "max",
+        "modeId": "build",
         "color": "cyan"
       },
       {
@@ -73,6 +85,8 @@
         "notes": "批量清洗、转换、整理和轻量脚本。",
         "systemPrompt": "先核对输入、输出与覆盖范围，大批量先抽样。保护原件，列出成功、跳过、失败、输出位置及异常。",
         "provider": "opencode",
+        "model": "deepseek/deepseek-flash",
+        "thinkingOptionId": "high",
         "modeId": "build",
         "color": "amber"
       },
@@ -82,6 +96,8 @@
         "notes": "原任务受阻，经确认后接续。",
         "systemPrompt": "接手前核实已完成工作、受阻原因和剩余目标。继承原任务的权限上限、目录、文件白名单、验收与独立性要求。无法满足时报告总控，不静默换模或继续改派。",
         "provider": "antigravity",
+        "model": "gemini-4-hydrogen",
+        "thinkingOptionId": "high",
         "modeId": "full-access",
         "color": "rose"
       }

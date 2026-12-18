@@ -29,19 +29,35 @@ def _ui_html():
     return path.read_text(encoding="utf-8")
 
 
-def _managed_roles():
+def _managed_roles(existing_path=None):
     spec = paseo.policy(plan.resource_root())
-    return [
-        {
+    existing_map = {}
+    if existing_path is not None:
+        try:
+            raw = storage.read(existing_path)
+            if raw:
+                cfg = paseo.validate(storage.parse(raw))
+                existing_map = {r["id"]: r for r in cfg.get("daemon", {}).get("agentProfiles", [])}
+        except (storage.Blocked, OSError, ValueError):
+            existing_map = {}
+    roles = []
+    for r in spec["daemon"]["agentProfiles"]:
+        prev = existing_map.get(r["id"], {})
+        item = {
             "id": r["id"],
             "name": r["name"],
             "notes": r.get("notes", ""),
-            "provider": r["provider"],
-            "modeId": r["modeId"],
+            "provider": prev.get("provider") or r["provider"],
+            "default_provider": r["provider"],
+            "modeId": prev.get("modeId") or r["modeId"],
+            "model": prev.get("model") if prev else (r.get("model") or ""),
+            "thinkingOptionId": prev.get("thinkingOptionId") if prev else (r.get("thinkingOptionId") or ""),
+            "default_model": r.get("model") or "",
+            "default_thinking": r.get("thinkingOptionId") or "",
             "color": r.get("color", "indigo"),
         }
-        for r in spec["daemon"]["agentProfiles"]
-    ]
+        roles.append(item)
+    return roles
 
 
 def _scope_for(codex_enabled, paseo_enabled):
@@ -60,6 +76,18 @@ def _make_args(payload, *, mode="plan", offline=False):
     scope = _scope_for(codex_enabled, paseo_enabled)
     paseo_home = (payload.get("paseo_home") or "").strip() or None
     project = (payload.get("project") or "").strip() or None
+    raw_overrides = payload.get("role_overrides")
+    role_overrides = raw_overrides if isinstance(raw_overrides, dict) else None
+    raw_providers = payload.get("enabled_providers")
+    enabled_providers = raw_providers if isinstance(raw_providers, dict) else None
+    raw_plugins = payload.get("plugin_toggles")
+    plugin_toggles = raw_plugins if isinstance(raw_plugins, dict) else None
+    better_translation = payload.get("better_translation")
+    if better_translation is not None:
+        better_translation = bool(better_translation)
+    voice_enabled = payload.get("voice_enabled")
+    if voice_enabled is not None:
+        voice_enabled = bool(voice_enabled)
     return SimpleNamespace(
         mode=mode,
         scope=scope or "all",
@@ -71,6 +99,11 @@ def _make_args(payload, *, mode="plan", offline=False):
         config_draft=None,
         astra=bool(payload.get("codex_astra", False)) if scope != "paseo" else False,
         apply_rules=bool(payload.get("codex_rules", True)) if scope != "paseo" else False,
+        role_overrides=role_overrides if scope != "codex" else None,
+        enabled_providers=enabled_providers if scope != "codex" else None,
+        plugin_toggles=plugin_toggles if scope != "codex" else None,
+        better_translation=better_translation if scope != "codex" else None,
+        voice_enabled=voice_enabled if scope != "codex" else None,
         as_json=True,
         run_id=(payload.get("run_id") or "").strip() or None,
         approve=(payload.get("approve") or "").strip() or None,
@@ -105,7 +138,10 @@ def handle_inspect(payload, default_offline=False, cache_sink=None):
     providers_summary = {
         name: {
             "available": bool(data.get("available")),
+            "status": data.get("status") or ("available" if data.get("available") else "unavailable"),
+            "enabled": bool(data.get("enabled", data.get("available"))),
             "models_count": len(data.get("models") or {}),
+            "models": data.get("models") or {},
             "modes": data.get("modes") or [],
         }
         for name, data in (info.get("providers") or {}).items()
@@ -118,7 +154,8 @@ def handle_inspect(payload, default_offline=False, cache_sink=None):
         "targets": {k: str(v) for k, v in draft.targets.items()},
         "skipped": draft.skipped,
         "manual": draft.manual,
-        "roles": _managed_roles(),
+        "roles": _managed_roles(draft.targets.get("paseo")),
+        "recommended_plugins": list(paseo.RECOMMENDED_PLUGINS),
         "backups": plan.list_backups(),
     }
 
@@ -238,12 +275,38 @@ def _find_edge():
     return None
 
 
+def _centered_rect(width=900, height=580):
+    if os.name == "nt":
+        try:
+            import ctypes
+            user32 = ctypes.windll.user32
+            sw = int(user32.GetSystemMetrics(0))
+            sh = int(user32.GetSystemMetrics(1))
+            if sw >= width and sh >= height:
+                return width, height, (sw - width) // 2, (sh - height) // 2
+        except Exception:
+            pass
+    return width, height, None, None
+
+
+def _has_pywebview():
+    try:
+        import webview  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
 def open_window(url):
     edge = _find_edge()
     if edge:
+        w, h, x, y = _centered_rect(900, 580)
+        cmd = [edge, f"--app={url}", f"--window-size={w},{h}"]
+        if x is not None and y is not None:
+            cmd.append(f"--window-position={x},{y}")
         try:
             subprocess.Popen(
-                [edge, f"--app={url}", "--window-size=860,580"],
+                cmd,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
@@ -277,6 +340,7 @@ class WizardServer:
         self.last_seen = now
         self._lock = threading.Lock()
         self._probe_cache = None
+        self.frameless = False
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), self._make_handler())
         self.httpd.daemon_threads = True
 
@@ -388,6 +452,7 @@ class WizardServer:
                     {
                         "token": wizard.token,
                         "offline": wizard.offline,
+                        "frameless": wizard.frameless,
                         "paseo_home": wizard.default_paseo_home or "",
                         "project": wizard.default_project or "",
                     },
@@ -474,7 +539,90 @@ class WizardServer:
                     self.request_shutdown()
                     return
 
+    def _run_pywebview(self):
+        import webview
+
+        if os.name == "nt":
+            try:
+                import ctypes
+                ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("PaseoEasy.SetupWizard")
+            except Exception:
+                pass
+
+        self.frameless = True
+        w, h, x, y = _centered_rect(900, 580)
+        server_thread = threading.Thread(
+            target=self.httpd.serve_forever,
+            kwargs={"poll_interval": 0.2},
+            daemon=True,
+        )
+        server_thread.start()
+
+        window_ref = {"win": None}
+
+        class NativeBridge:
+            def minimize(self_inner):
+                win = window_ref["win"]
+                if win is not None:
+                    win.minimize()
+
+            def close(self_inner):
+                win = window_ref["win"]
+                if win is not None:
+                    win.destroy()
+
+        kwargs = dict(
+            title="Paseo Easy",
+            url=self.url,
+            width=w,
+            height=h,
+            resizable=False,
+            frameless=True,
+            easy_drag=False,
+            background_color="#1C1C1E",
+            js_api=NativeBridge(),
+        )
+        if x is not None and y is not None:
+            kwargs["x"] = x
+            kwargs["y"] = y
+        win = webview.create_window(**kwargs)
+        window_ref["win"] = win
+        win.events.closed += self.request_shutdown
+
+        def apply_taskbar_icon():
+            if os.name != "nt":
+                return
+            ico_path = plan.resource_root() / "assets" / "icon.ico"
+            if not ico_path.is_file():
+                return
+            try:
+                import System.Drawing as Drawing  # type: ignore
+                from webview.platforms.winforms import BrowserView  # type: ignore
+                for form in list(BrowserView.instances.values()):
+                    form.ShowInTaskbar = True
+                    form.Icon = Drawing.Icon(str(ico_path))
+            except Exception:
+                pass
+
+        if sys.stdout:
+            print(f"Paseo Easy 引导向导已启动（pywebview_frameless）：{self.url}")
+        try:
+            webview.start(
+                func=apply_taskbar_icon,
+                gui="edgechromium" if os.name == "nt" else None,
+            )
+        finally:
+            self.request_shutdown()
+            server_thread.join(timeout=2)
+            self.httpd.server_close()
+        return 0
+
     def run(self, *, open_browser=True):
+        if open_browser and _has_pywebview():
+            try:
+                return self._run_pywebview()
+            except Exception:
+                self.frameless = False
         if (self.idle_timeout and self.idle_timeout > 0) or (self.startup_timeout and self.startup_timeout > 0):
             threading.Thread(target=self._watchdog, daemon=True).start()
         if open_browser:

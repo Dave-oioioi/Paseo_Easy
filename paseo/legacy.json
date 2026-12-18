@@ -23,5 +23,18 @@
       "paseo-easy-research": "7b2d23c088c3a1f2e2c652c808f32833633f28f43fb7196a3af67a8c1b552431",
       "paseo-easy-operator": "32838312458dd90d70f28be5e09f86bb1e3b7bce09a2d3adb7f2cb88bac7ea9d"
     }
+  },
+  "2.2": {
+    "prompt": "2ca650a26d4a47dd845c6b96bba7efd35554a33968ceed8b2cab3b3f5e44b4a2",
+    "profiles": {
+      "paseo-easy-coordinator": "047301dd9a8f71b8ae67490df588fac2e271d21cdbbefea34a382eb11639f28a",
+      "paseo-easy-daily": "6b63349517eceee6dd07adba3a671d887d8e677e6d9ae3034a56d7928e4b8b8e",
+      "paseo-easy-coder": "60f9fee6a17f8df5ed0e74f8a9a0063456ca991ab3206ccd9294f77a24daf7f6",
+      "paseo-easy-tester": "a8cda0bacb99d2e3c5336368aad2e421444345b81caed02cc2c82cc7fa13a6c1",
+      "paseo-easy-advisor": "228fad5d2788ddcb72fd22631a77ed8f40bd92c43e2467cc4f21ee6443ddf7c3",
+      "paseo-easy-research": "58645ac4c8e566eaa311b359195ad1974b9da172adebb2edf57090b4c64386e6",
+      "paseo-easy-operator": "d798535d59b945e1e733778c3b59f38d97e30aa13fae3bc3840dcf3d806ac145",
+      "paseo-easy-fallback": "aca63570e35416611268794b79c082e9002c0a7a3f9a7340b0177df45994f2ff"
+    }
   }
 }

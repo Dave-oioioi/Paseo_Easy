@@ -215,7 +215,8 @@ class WizardFlowTests(unittest.TestCase):
 
     def test_windowed_mode_handles_none_stdout(self):
         srv = wizard.WizardServer(offline=True, idle_timeout=0, startup_timeout=0.1)
-        with patch("engine.wizard.open_window", return_value="edge_app"), \
+        with patch("engine.wizard._has_pywebview", return_value=False), \
+             patch("engine.wizard.open_window", return_value="edge_app"), \
              patch.object(sys, "stdout", None):
             rc = srv.run(open_browser=True)
         self.assertEqual(rc, 0)
@@ -250,6 +251,253 @@ class WizardFlowTests(unittest.TestCase):
             _t.sleep(0.08)
             self._post(srv, "/api/preview", {"codex_enabled": True, "paseo_enabled": True}, token=srv.token)
             self.assertEqual(mocked.call_count, 2)
+
+    def test_wizard_role_override_and_upgrade_preserves_custom_model(self):
+        srv, _ = self._start_server()
+        fake = info(self.ph)
+        with patch("engine.plan.probe.inspect", return_value=(fake, "fake-cli")), \
+             patch("engine.plan.probe.cli_json", return_value={
+                 "localDaemon": "running", "connectedDaemon": "reachable", "home": str(self.ph)
+             }), \
+             patch("engine.probe.reload_local", return_value={
+                 "appliedPaths": 1, "restartRequiredPaths": 0, "overrideControlledPaths": 0
+             }):
+            sel = {
+                "codex_enabled": False,
+                "paseo_enabled": True,
+                "role_overrides": {
+                    "paseo-easy-coder": {
+                        "provider": "codex",
+                        "model": codex.ASTRA,
+                        "thinkingOptionId": "medium",
+                    }
+                },
+            }
+            st, preview = self._post(srv, "/api/preview", sel, token=srv.token)
+            self.assertEqual(st, 200)
+            self.assertIn("paseo", preview["proposed"])
+            st, applied = self._post(srv, "/api/apply", dict(sel, approve=preview["token"]), token=srv.token)
+            self.assertEqual(st, 200, applied)
+            self.assertEqual(applied["decision"], "applied")
+
+            cfg = json.loads((self.ph / "config.json").read_bytes())
+            coder = next(r for r in cfg["daemon"]["agentProfiles"] if r["id"] == "paseo-easy-coder")
+            self.assertEqual(coder["model"], codex.ASTRA)
+            self.assertEqual(coder["thinkingOptionId"], "medium")
+
+            # Subsequent upgrade without overrides must preserve the user-selected model & thinking
+            st, recheck = self._post(srv, "/api/preview", {"codex_enabled": False, "paseo_enabled": True}, token=srv.token)
+            self.assertEqual(st, 200)
+            self.assertEqual(recheck["proposed"], {})
+            self.assertEqual(recheck["skipped"], [])
+
+    def test_wizard_enable_other_ready_agent_and_assign_role(self):
+        srv, _ = self._start_server()
+        fake = info(self.ph)
+        fake["providers"]["claude"] = {
+            "available": False,
+            "status": "available",
+            "enabled": False,
+            "modes": ["full-access", "default"],
+            "models": {"claude-sonnet-4": ["default", "high"]},
+        }
+        with patch("engine.plan.probe.inspect", return_value=(fake, "fake-cli")), \
+             patch("engine.plan.probe.cli_json", return_value={
+                 "localDaemon": "running", "connectedDaemon": "reachable", "home": str(self.ph)
+             }), \
+             patch("engine.probe.reload_local", return_value={
+                 "appliedPaths": 1, "restartRequiredPaths": 0, "overrideControlledPaths": 0
+             }):
+            sel = {
+                "codex_enabled": False,
+                "paseo_enabled": True,
+                "enabled_providers": {"claude": True},
+                "role_overrides": {
+                    "paseo-easy-advisor": {
+                        "provider": "claude",
+                        "model": "claude-sonnet-4",
+                        "thinkingOptionId": "high",
+                    }
+                },
+            }
+            st, preview = self._post(srv, "/api/preview", sel, token=srv.token)
+            self.assertEqual(st, 200, preview)
+            self.assertIn("paseo", preview["proposed"])
+            st, applied = self._post(srv, "/api/apply", dict(sel, approve=preview["token"]), token=srv.token)
+            self.assertEqual(st, 200, applied)
+            cfg = json.loads((self.ph / "config.json").read_bytes())
+            self.assertTrue(cfg["agents"]["providers"]["claude"]["enabled"])
+            advisor = next(r for r in cfg["daemon"]["agentProfiles"] if r["id"] == "paseo-easy-advisor")
+            self.assertEqual((advisor["provider"], advisor["model"], advisor["thinkingOptionId"]),
+                             ("claude", "claude-sonnet-4", "high"))
+
+    def test_wizard_rejects_enabling_unavailable_agent(self):
+        srv, _ = self._start_server()
+        fake = info(self.ph)
+        fake["providers"]["claude"] = {
+            "available": False,
+            "status": "unavailable",
+            "enabled": False,
+            "modes": [],
+            "models": {},
+        }
+        with patch("engine.plan.probe.inspect", return_value=(fake, "fake-cli")):
+            st, preview = self._post(
+                srv,
+                "/api/preview",
+                {"codex_enabled": False, "paseo_enabled": True, "enabled_providers": {"claude": True}},
+                token=srv.token,
+            )
+            self.assertEqual(st, 200)
+            self.assertNotIn("paseo", preview["proposed"])
+            self.assertTrue(any("未就绪" in s["reason"] for s in preview["skipped"]))
+
+    def test_probe_discovers_dynamic_providers_beyond_defaults(self):
+        def fake_cli_json(cli, home, *args, **kwargs):
+            if args == ("daemon", "status"):
+                return {"localDaemon": "running", "connectedDaemon": "reachable",
+                        "home": str(self.ph), "daemonVersion": "0.21.6"}
+            if args == ("provider", "ls"):
+                return {"providers": [
+                    {"provider": "codex", "status": "available", "enabled": True, "modes": "full-access"},
+                    {"provider": "claude", "status": "available", "enabled": False, "modes": "full-access"},
+                ]}
+            if args == ("provider", "models", "claude"):
+                return {"models": [{"id": "claude-sonnet-4", "thinkingOptionIds": ["default", "high"]}]}
+            if args == ("provider", "models", "codex"):
+                return {"models": [{"id": codex.ASTRA, "thinkingOptionIds": ["medium"]}]}
+            if args == ("plugin", "ls"):
+                return []
+            return None
+
+        with patch("engine.probe.candidates", side_effect=lambda n: ["paseo"] if n == "paseo" else []), \
+             patch("engine.probe.invoke", return_value="0.21.6"), \
+             patch("engine.probe.cli_json", side_effect=fake_cli_json):
+            result, _ = probe.inspect("all", self.ph, False)
+        self.assertIn("claude", result["providers"])
+        self.assertEqual(result["providers"]["claude"]["status"], "available")
+        self.assertFalse(result["providers"]["claude"]["enabled"])
+        self.assertIn("claude-sonnet-4", result["providers"]["claude"]["models"])
+
+    def test_default_model_degrades_gracefully_when_missing(self):
+        srv, _ = self._start_server()
+        fake = info(self.ph)
+        # Remove default models from target PC catalog, leaving only a generic available model
+        for pdata in fake["providers"].values():
+            pdata["models"] = {"other-available-model": ["default"]}
+        with patch("engine.plan.probe.inspect", return_value=(fake, "fake-cli")), \
+             patch("engine.plan.probe.cli_json", return_value={
+                 "localDaemon": "running", "connectedDaemon": "reachable", "home": str(self.ph)
+             }), \
+             patch("engine.probe.reload_local", return_value={
+                 "appliedPaths": 1, "restartRequiredPaths": 0, "overrideControlledPaths": 0
+             }):
+            sel = {"codex_enabled": False, "paseo_enabled": True}
+            st, preview = self._post(srv, "/api/preview", sel, token=srv.token)
+            self.assertEqual(st, 200, preview)
+            self.assertIn("paseo", preview["proposed"])
+            st, applied = self._post(srv, "/api/apply", dict(sel, approve=preview["token"]), token=srv.token)
+            self.assertEqual(st, 200, applied)
+            cfg = json.loads((self.ph / "config.json").read_bytes())
+            # All default roles should have cleanly degraded to dynamic (no missing model written)
+            self.assertTrue(all("model" not in r for r in cfg["daemon"]["agentProfiles"]))
+
+    def test_wizard_enables_4_plugins_and_better_translation_with_rollback(self):
+        srv, _ = self._start_server()
+        seed_cfg = {
+            "version": 1,
+            "pluginsEnabled": False,
+            "plugins": {
+                "better-paseo": {"source": "directory", "enabled": False},
+                "genui": {"source": "directory", "enabled": False},
+                "paseo-bots": {"source": "directory", "enabled": True},
+            },
+        }
+        (self.ph / "config.json").write_bytes(storage.encoded(seed_cfg))
+        fake = info(self.ph)
+        with patch("engine.plan.probe.inspect", return_value=(fake, "fake-cli")), \
+             patch("engine.plan.probe.cli_json", return_value={
+                 "localDaemon": "running", "connectedDaemon": "reachable", "home": str(self.ph)
+             }), \
+             patch("engine.probe.reload_local", return_value={
+                 "appliedPaths": 1, "restartRequiredPaths": 0, "overrideControlledPaths": 0
+             }), \
+             patch("engine.probe.install_plugin", return_value=True) as mocked_install:
+            sel = {
+                "codex_enabled": False,
+                "paseo_enabled": True,
+                "plugin_toggles": {
+                    "better-paseo": True,
+                    "genui": True,
+                    "paseo-bots": True,
+                    "paseo-sidechat": True,
+                },
+                "better_translation": True,
+            }
+            st, preview = self._post(srv, "/api/preview", sel, token=srv.token)
+            self.assertEqual(st, 200, preview)
+            self.assertIn("paseo", preview["proposed"])
+            self.assertIn("better_translation", preview["proposed"])
+            st, applied = self._post(srv, "/api/apply", dict(sel, approve=preview["token"]), token=srv.token)
+            self.assertEqual(st, 200, applied)
+            # Missing plugin (paseo-sidechat) should have been installed via CLI
+            mocked_install.assert_called_once_with("fake-cli", self.ph, "moyf/sidechat")
+            cfg = json.loads((self.ph / "config.json").read_bytes())
+            self.assertTrue(cfg["pluginsEnabled"])
+            self.assertTrue(cfg["plugins"]["better-paseo"]["enabled"])
+            self.assertTrue(cfg["plugins"]["genui"]["enabled"])
+
+            trans_path = self.ph / "plugin-settings" / "better-paseo" / "timeline-translation.json"
+            self.assertTrue(trans_path.is_file())
+            trans = json.loads(trans_path.read_bytes())
+            self.assertTrue(trans["values"]["enabled"])
+            self.assertEqual(trans["values"]["mode"], "free")
+
+            # Rollback removes newly created translation file and restores config.json
+            st, rb = self._post(srv, "/api/rollback", {"run_id": applied["backup_ids"][0]}, token=srv.token)
+            self.assertEqual(st, 200, rb)
+            self.assertFalse(trans_path.exists())
+            self.assertEqual(json.loads((self.ph / "config.json").read_bytes()), seed_cfg)
+
+    def test_wizard_applies_local_voice_features_and_rollbacks(self):
+        srv, _ = self._start_server()
+        fake = info(self.ph)
+        with patch("engine.plan.probe.inspect", return_value=(fake, "fake-cli")), \
+             patch("engine.plan.probe.cli_json", return_value={
+                 "localDaemon": "running", "connectedDaemon": "reachable", "home": str(self.ph)
+             }), \
+             patch("engine.probe.reload_local", return_value={
+                 "appliedPaths": 1, "restartRequiredPaths": 0, "overrideControlledPaths": 0
+             }):
+            sel = {"codex_enabled": False, "paseo_enabled": True, "voice_enabled": True}
+            st, preview = self._post(srv, "/api/preview", sel, token=srv.token)
+            self.assertEqual(st, 200, preview)
+            st, applied = self._post(srv, "/api/apply", dict(sel, approve=preview["token"]), token=srv.token)
+            self.assertEqual(st, 200, applied)
+            cfg = json.loads((self.ph / "config.json").read_bytes())
+            self.assertEqual(cfg["features"]["dictation"], {
+                "enabled": True,
+                "stt": {"provider": "local", "model": "sense-voice-int8"},
+            })
+            self.assertEqual(cfg["features"]["voiceMode"], {
+                "enabled": True,
+                "stt": {"provider": "local", "model": "sense-voice-int8"},
+                "tts": {"provider": "local", "model": "kokoro-int8-multi-lang-v1_1"},
+            })
+            # Disabling voice turns both dictation.enabled and voiceMode.enabled to False
+            sel_off = {"codex_enabled": False, "paseo_enabled": True, "voice_enabled": False}
+            st, prev_off = self._post(srv, "/api/preview", sel_off, token=srv.token)
+            self.assertEqual(st, 200, prev_off)
+            st, app_off = self._post(srv, "/api/apply", dict(sel_off, approve=prev_off["token"]), token=srv.token)
+            self.assertEqual(st, 200, app_off)
+            cfg_off = json.loads((self.ph / "config.json").read_bytes())
+            self.assertFalse(cfg_off["features"]["dictation"]["enabled"])
+            self.assertFalse(cfg_off["features"]["voiceMode"]["enabled"])
+            # Rollback both runs cleanly
+            for run_id in (app_off["backup_ids"][0], applied["backup_ids"][0]):
+                st, rb = self._post(srv, "/api/rollback", {"run_id": run_id}, token=srv.token)
+                self.assertEqual(st, 200, rb)
+            self.assertEqual(json.loads((self.ph / "config.json").read_bytes()), {"version": 1})
 
 
 if __name__ == "__main__":

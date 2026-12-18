@@ -143,28 +143,37 @@ def inspect(only, home, offline):
     result.update(daemon="desktop" if status.get("desktopManaged") else "local",
                   daemon_version=version(status.get("daemonVersion")))
     providers = rows(cli_json(cli, home, "provider", "ls"), "providers")
+    discovered = list(PROVIDERS)
+    for item in providers:
+        pname = item.get("provider")
+        if isinstance(pname, str) and pname.strip() and pname not in discovered:
+            discovered.append(pname)
+
     def catalog_for(provider):
         item = next((p for p in providers if p.get("provider") == provider), {})
-        ready = item.get("status") == "available" and item.get("enabled") in ("Enabled", True)
+        status = item.get("status") or "unavailable"
+        enabled = item.get("enabled") in ("Enabled", True)
+        ready = status == "available" and enabled
         modes = item.get("modes", "")
         if isinstance(modes, str):
-            modes = [m.strip().lower() for m in modes.split(",")]
+            modes = [m.strip().lower() for m in modes.split(",") if m.strip()]
         elif isinstance(modes, list):
-            modes = [str(m.get("id", "") if isinstance(m, dict) else m).lower() for m in modes]
+            modes = [str(m.get("id", "") if isinstance(m, dict) else m).lower() for m in modes if m]
         else:
             modes = []
         catalog = {}
-        if ready:
+        if status == "available":
             raw = cli_json(cli, home, "provider", "models", provider)
             for row in rows(raw, "models"):
                 options = row.get("thinkingOptionIds", [])
                 if isinstance(row.get("id"), str) and isinstance(options, list):
                     catalog[row["id"]] = options
-        return provider, dict(available=ready, modes=modes, models=catalog)
+        return provider, dict(available=ready, status=status, enabled=enabled,
+                              modes=modes, models=catalog)
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=max(4, len(discovered) + 1)) as pool:
         plugins = pool.submit(plugin_states, cli, home)
-        result["providers"] = dict(pool.map(catalog_for, PROVIDERS))
+        result["providers"] = dict(pool.map(catalog_for, discovered))
         result["plugins"] = plugins.result()
     return result, cli
 
@@ -178,30 +187,35 @@ def plugin_states(cli, home):
             for p in rows(raw, "plugins") if isinstance(p.get("id"), str)}
 
 
-def supports(profile, info):
+def supports(profile, info, *, enabling=()):
     provider = profile["provider"]
     data = info["providers"].get(provider, {})
-    if not data.get("available"):
+    is_ready = bool(data.get("available")) or (
+        provider in enabling and data.get("status") == "available"
+    )
+    if not is_ready:
         return "Provider 不可用或未接入"
-    if info["auth"].get(provider, "需核实登录") == "需核实登录":
-        return "需核实登录"
-    ver_text = info["tools"].get(CLI[provider])
-    ver = triple(version(ver_text))
-    if not version(ver_text) or (provider == "antigravity" and ver < (1, 5, 1)) or (
-            provider == "opencode" and (2, 0, 0) <= ver < (2, 0, 10)):
-        return "CLI 缺失或版本不兼容"
+    if provider in CLI:
+        if info["auth"].get(provider, "需核实登录") == "需核实登录":
+            return "需核实登录"
+        ver_text = info["tools"].get(CLI[provider])
+        ver = triple(version(ver_text))
+        if not version(ver_text) or (provider == "antigravity" and ver < (1, 5, 1)) or (
+                provider == "opencode" and (2, 0, 0) <= ver < (2, 0, 10)):
+            return "CLI 缺失或版本不兼容"
     mode = profile["modeId"]
     labels = {mode, "default permissions"} if provider == "codex" and mode == "auto" else {mode}
     if mode == "full-access":
         labels.add("full access")
-    if not labels.intersection(data["modes"]):
+    if data.get("modes") and not labels.intersection(data["modes"]):
         return "权限模式未核实"
-    if "model" not in profile:
-        return None if data["models"] else "模型目录未核实"
-    options = data["models"].get(profile["model"])
+    if not profile.get("model"):
+        return None if data.get("models") else "模型目录未核实"
+    options = data.get("models", {}).get(profile["model"])
     if options is None:
         return "模型未列出"
-    if profile["thinkingOptionId"] not in options:
+    thinking = profile.get("thinkingOptionId")
+    if thinking and thinking not in options:
         return "思考档位未列出"
     return None
 
@@ -215,3 +229,10 @@ def reload_local(cli, home):
         raise Blocked("重载未获确认，请检查 Paseo 状态")
     return {k: len(result.get(k) or []) for k in
             ("appliedPaths", "restartRequiredPaths", "overrideControlledPaths")}
+
+
+def install_plugin(cli, home, registry_id, timeout=45):
+    if not cli or not isinstance(registry_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", registry_id):
+        return False
+    out = invoke(cli, "plugin", "install", registry_id, home=home, timeout=timeout)
+    return out is not None

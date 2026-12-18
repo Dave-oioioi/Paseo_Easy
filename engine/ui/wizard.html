@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ececef">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#202022">
 <title>Paseo Easy</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -26,8 +29,43 @@
   --red:#ff3b30;
   --red-ink:#c92a22;
   --red-bg:rgba(255,59,48,0.12);
+  --btn-bg:#ffffff;
+  --btn-hover:#f0f0f2;
+  --btn-border:rgba(0,0,0,0.12);
+  --pill-bg:#f2f2f7;
+  --sw-off:#e5e5ea;
+  --row-hover:#f7f7fa;
   --font:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Segoe UI Variable','Segoe UI','Microsoft YaHei UI',sans-serif;
   --mono:'SF Mono','Cascadia Mono',Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --sidebar:#232325;
+    --canvas:#1c1c1e;
+    --group:#2c2c2e;
+    --sep:rgba(255,255,255,0.09);
+    --sep-strong:rgba(255,255,255,0.08);
+    --ink:#f5f5f7;
+    --dim:#aeaeb2;
+    --mute:#8e8e93;
+    --blue:#0a84ff;
+    --blue-hover:#2d95ff;
+    --green:#30d158;
+    --green-ink:#32d74b;
+    --green-bg:rgba(48,209,88,0.16);
+    --amber:#ff9f0a;
+    --amber-ink:#ffd60a;
+    --amber-bg:rgba(255,159,10,0.18);
+    --red:#ff453a;
+    --red-ink:#ff6961;
+    --red-bg:rgba(255,69,58,0.18);
+    --btn-bg:#3a3a3c;
+    --btn-hover:#48484a;
+    --btn-border:rgba(255,255,255,0.14);
+    --pill-bg:#3a3a3c;
+    --sw-off:#48484a;
+    --row-hover:#343437;
+  }
 }
 html,body{
   width:100vw;height:100vh;overflow:hidden;
@@ -40,18 +78,21 @@ html,body{
 
 /* Left macOS Installer Sidebar */
 aside{
-  width:206px;flex-shrink:0;
+  width:210px;flex-shrink:0;
   background:var(--sidebar);
   border-right:1px solid var(--sep-strong);
   padding:22px 16px 16px;
   display:flex;flex-direction:column;justify-content:space-between;
 }
+.drag-strip{
+  height:24px;flex-shrink:0;width:100%;
+}
 .app-id{display:flex;align-items:center;gap:11px;padding:0 4px 20px}
 .app-icon{
-  width:34px;height:34px;border-radius:8px;flex-shrink:0;
-  background:linear-gradient(180deg,#2b95ff 0%,#0066e6 100%);
-  display:grid;place-items:center;color:#fff;font-weight:700;font-size:16px;letter-spacing:-.5px;
+  width:38px;height:38px;border-radius:10px;flex-shrink:0;
+  display:grid;place-items:center;overflow:hidden;
 }
+.app-icon svg{width:38px;height:38px;display:block}
 .app-name{font-size:14.5px;font-weight:600;letter-spacing:-.2px;line-height:1.2}
 .app-ver{font-size:11px;color:var(--mute);margin-top:2px;display:flex;align-items:center;gap:6px}
 .mini-tag{
@@ -59,11 +100,11 @@ aside{
   background:var(--amber-bg);color:var(--amber-ink);
 }
 
-.steps{display:flex;flex-direction:column;gap:4px}
+.steps{display:flex;flex-direction:column;gap:3px}
 .s-item{
   display:flex;align-items:center;gap:10px;
-  padding:8px 8px;border-radius:7px;
-  color:var(--mute);font-size:13px;font-weight:500;
+  padding:7px 8px;border-radius:7px;
+  color:var(--mute);font-size:12.5px;font-weight:500;
   transition:background .15s,color .15s;
 }
 .s-item .dot{
@@ -88,7 +129,7 @@ aside{
 .pane{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--canvas);overflow:hidden}
 main{
   flex:1;min-height:0;overflow:hidden;
-  padding:26px 30px 10px;
+  padding:4px 28px 10px;
   display:flex;flex-direction:column;
 }
 .stage{
@@ -97,23 +138,24 @@ main{
 }
 @keyframes appleIn{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:translateX(0)}}
 
-.hdr{margin-bottom:16px}
-h1{font-size:20px;font-weight:600;letter-spacing:-.4px;color:var(--ink)}
-.sub{font-size:12.5px;color:var(--mute);margin-top:3px}
+.hdr{margin-bottom:14px}
+h1{font-size:19.5px;font-weight:600;letter-spacing:-.4px;color:var(--ink)}
+.sub{font-size:12px;color:var(--mute);margin-top:3px}
 
 /* Apple Inset Grouped List */
 .group{background:var(--group);border-radius:10px;overflow:hidden}
-.group + .group{margin-top:12px}
+.group + .group{margin-top:11px}
+.section-label{font-size:11px;font-weight:600;color:var(--mute);padding:0 6px 5px;margin-top:12px;letter-spacing:.2px}
 .row{
-  display:flex;align-items:center;justify-content:space-between;gap:14px;
-  padding:10px 14px;position:relative;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:9px 14px;position:relative;
 }
 .row + .row::before{
   content:"";position:absolute;top:0;left:14px;right:0;height:1px;background:var(--sep);
 }
 .row-k{font-size:13px;font-weight:500;color:var(--ink);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .row-d{font-size:11.5px;color:var(--mute);margin-top:1px}
-.row-v{font:500 12.5px var(--mono);color:var(--dim);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.row-v{font:500 12px var(--mono);color:var(--dim);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58%}
 .group-foot{font-size:11.5px;color:var(--mute);padding:7px 6px 0;line-height:1.45}
 
 /* Status dots & pills */
@@ -127,23 +169,25 @@ h1{font-size:20px;font-weight:600;letter-spacing:-.4px;color:var(--ink)}
 .chip{
   display:inline-flex;align-items:center;gap:5px;
   padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:500;
-  background:#f2f2f7;color:var(--dim);
+  background:var(--pill-bg);color:var(--dim);
 }
 .chip i{width:6px;height:6px;border-radius:50%;background:currentColor}
 .chip.good{background:var(--green-bg);color:var(--green-ink)}
 .chip.warn{background:var(--amber-bg);color:var(--amber-ink)}
 .chip.bad{background:var(--red-bg);color:var(--red-ink)}
 
-.badge{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:#f2f2f7;color:var(--dim)}
+.badge{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--pill-bg);color:var(--dim)}
 .badge.good{background:var(--green-bg);color:var(--green-ink)}
 .badge.warn{background:var(--amber-bg);color:var(--amber-ink)}
+.badge.blue{background:rgba(0,122,255,0.15);color:var(--blue)}
 
 /* iOS / macOS Green Toggle Switch */
 .sw-label{cursor:pointer}
-.sw-label:hover{background:#fafafa}
+.sw-label:hover{background:var(--row-hover)}
+.sw-label.disabled{opacity:.52;cursor:not-allowed}
 .sw-label input{display:none}
 .ios-sw{
-  width:38px;height:22px;border-radius:99px;background:#e5e5ea;
+  width:38px;height:22px;border-radius:99px;background:var(--sw-off);
   position:relative;flex-shrink:0;transition:background .2s cubic-bezier(.4,0,.2,1);
 }
 .ios-sw::after{
@@ -155,19 +199,63 @@ h1{font-size:20px;font-weight:600;letter-spacing:-.4px;color:var(--ink)}
 .sw-label input:checked + .ios-sw::after{transform:translateX(16px)}
 .sub-row{padding-left:24px}
 
-/* Compact 4x2 Apple Role Grid inside Grouped Card */
+/* Compact Agent Grid in Step 3 */
+.agent-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);
+  background:var(--group);border-radius:10px;overflow:hidden;
+}
+.agent-cell{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 13px;border-right:1px solid var(--sep);border-bottom:1px solid var(--sep);
+}
+.agent-cell:nth-child(2n){border-right:0}
+
+/* Aligned 8-row Apple Grouped Role Table in Step 4 - zero wrap, zero clip */
 .role-grid{
-  display:grid;grid-template-columns:repeat(4,1fr);
-  background:var(--group);border-radius:10px;overflow:hidden;margin-top:12px;
+  display:flex;flex-direction:column;
+  background:var(--group);border-radius:10px;overflow:hidden;
 }
-.role-cell{
-  padding:9px 11px;border-right:1px solid var(--sep);border-bottom:1px solid var(--sep);
+.role-row{
+  display:grid;
+  grid-template-columns:84px 96px 116px 1fr 14px;
+  align-items:center;gap:10px;
+  height:40px;padding:0 14px;position:relative;
+  transition:background .12s;
 }
-.role-cell:nth-child(4n){border-right:0}
-.role-cell:nth-child(n+5){border-bottom:0}
-.r-name{font-size:12.5px;font-weight:600;color:var(--ink)}
-.r-meta{font:500 10.5px var(--mono);color:var(--mute);margin-top:2px;display:flex;justify-content:space-between}
-.r-mode{color:var(--blue)}.r-mode.build{color:var(--green-ink)}
+.role-row + .role-row::before{
+  content:"";position:absolute;top:0;left:14px;right:0;height:1px;background:var(--sep);
+}
+.role-row:hover{background:var(--row-hover)}
+.r-name{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+.r-prov{font:500 11.5px var(--mono);color:var(--mute);white-space:nowrap}
+.r-mode-sel{
+  width:100%;height:25px;padding:0 6px;border-radius:6px;
+  font:600 11px var(--mono);white-space:nowrap;
+  background:var(--pill-bg);color:var(--blue);border:1px solid transparent;cursor:pointer;
+}
+.r-mode-sel.build{color:var(--green-ink)}
+.r-mode-sel:hover{border-color:var(--btn-border)}
+.r-model-btn{
+  width:100%;height:26px;padding:0 10px;border-radius:6px;border:0;
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  font:500 11.5px var(--mono);background:var(--pill-bg);color:var(--dim);
+  cursor:pointer;text-align:left;overflow:hidden;transition:background .12s;
+}
+.r-model-btn.custom{background:rgba(10,132,255,0.14);color:var(--blue)}
+.r-model-btn:hover{filter:brightness(0.96)}
+.r-model-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-chev{color:var(--mute);font-size:13px;text-align:right;cursor:pointer}
+
+/* Native Apple Select inside Sheet */
+select{
+  width:100%;font:13px var(--font);color:var(--ink);
+  background:var(--btn-bg);border:1px solid var(--btn-border);border-radius:7px;
+  padding:7px 10px;outline:0;cursor:pointer;
+}
+select:focus{border-color:var(--blue)}
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--dim);margin-bottom:5px}
 
 /* Banner / Notice */
 .banner{
@@ -190,17 +278,17 @@ h1{font-size:20px;font-weight:600;letter-spacing:-.4px;color:var(--ink)}
 
 /* Bottom macOS Action Bar */
 footer{
-  height:56px;padding:0 30px;flex-shrink:0;
+  height:56px;padding:0 28px;flex-shrink:0;
   border-top:1px solid var(--sep-strong);
   display:flex;align-items:center;justify-content:space-between;
 }
 .actions{display:flex;align-items:center;gap:8px}
 .btn{
   font:500 13px var(--font);border-radius:6px;padding:6px 16px;cursor:pointer;
-  border:1px solid rgba(0,0,0,0.12);background:#fff;color:var(--ink);
+  border:1px solid var(--btn-border);background:var(--btn-bg);color:var(--ink);
   transition:background .12s,opacity .12s,transform .08s;
 }
-.btn:hover:not(:disabled){background:#f0f0f2}
+.btn:hover:not(:disabled){background:var(--btn-hover)}
 .btn:active:not(:disabled){transform:scale(.98)}
 .btn:disabled{opacity:.38;cursor:not-allowed}
 .btn-primary{background:var(--blue);border-color:var(--blue);color:#fff;padding:6px 18px}
@@ -208,23 +296,28 @@ footer{
 .btn-danger{background:var(--red-bg);border-color:transparent;color:var(--red-ink)}
 .btn-danger:hover:not(:disabled){background:rgba(255,59,48,0.2)}
 .btn-link{background:transparent;border-color:transparent;color:var(--blue);padding:6px 8px}
-.btn-link:hover:not(:disabled){background:rgba(0,122,255,0.08)}
+.btn-link:hover:not(:disabled){background:rgba(0,122,255,0.12)}
 
-/* Sheet Modal for Backups */
+/* Sheet Modals */
 .overlay{
-  position:fixed;inset:0;background:rgba(0,0,0,0.24);
+  position:fixed;inset:0;background:rgba(0,0,0,0.36);
   display:grid;place-items:center;z-index:50;padding:24px;
 }
 .sheet{
-  background:var(--canvas);border-radius:12px;width:min(540px,100%);max-height:76vh;
+  background:var(--canvas);border-radius:12px;width:min(460px,100%);max-height:78vh;
   display:flex;flex-direction:column;overflow:hidden;
-  box-shadow:0 18px 48px rgba(0,0,0,0.22);
+  box-shadow:0 18px 48px rgba(0,0,0,0.28);
 }
+.sheet.wide{width:min(540px,100%)}
 .sheet-h{
   padding:14px 18px;display:flex;align-items:center;justify-content:space-between;
-  border-bottom:1px solid var(--sep-strong);background:#fff;
+  border-bottom:1px solid var(--sep-strong);background:var(--group);
 }
-.sheet-b{padding:14px 18px;overflow-y:auto}
+.sheet-b{padding:16px 18px;overflow-y:auto}
+.sheet-f{
+  padding:12px 18px;display:flex;align-items:center;justify-content:space-between;
+  border-top:1px solid var(--sep-strong);background:var(--group);
+}
 
 .hidden{display:none!important}
 .spin{
@@ -239,18 +332,37 @@ footer{
 <div class="app">
   <aside>
     <div>
-      <div class="app-id">
-        <div class="app-icon">P</div>
+      <div class="app-id pywebview-drag-region">
+        <div class="app-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+            <defs>
+              <linearGradient id="iBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0B101D"/><stop offset="100%" stop-color="#141E33"/>
+              </linearGradient>
+              <linearGradient id="iHex" x1="20" y1="18" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#818CF8"/><stop offset="100%" stop-color="#38BDF8"/>
+              </linearGradient>
+            </defs>
+            <rect x="0.5" y="0.5" width="63" height="63" rx="15" fill="url(#iBg)" stroke="#26324A" stroke-width="1"/>
+            <circle cx="32" cy="32" r="20" stroke="#64748B" stroke-opacity="0.38" stroke-width="1.2"/>
+            <circle cx="46" cy="18" r="2.6" fill="#34D399"/>
+            <circle cx="15" cy="42" r="2.6" fill="#38BDF8"/>
+            <circle cx="47" cy="45" r="2.6" fill="#818CF8"/>
+            <path d="M32 21 L41.5 26.5 L41.5 37.5 L32 43 L22.5 37.5 L22.5 26.5 Z" stroke="url(#iHex)" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="32" cy="32" r="2.8" fill="#FFFFFF"/>
+          </svg>
+        </div>
         <div>
           <div class="app-name">Paseo Easy</div>
-          <div class="app-ver">v2.2 <span id="offline-tag" class="mini-tag hidden">只读</span></div>
+          <div class="app-ver">v2.3 <span id="offline-tag" class="mini-tag hidden">只读</span></div>
         </div>
       </div>
       <nav class="steps" id="stepper">
         <div class="s-item active" data-step="1"><span class="dot">1</span>环境检测</div>
         <div class="s-item" data-step="2"><span class="dot">2</span>Codex 设置</div>
-        <div class="s-item" data-step="3"><span class="dot">3</span>Paseo 配置</div>
-        <div class="s-item" data-step="4"><span class="dot">4</span>确认与完成</div>
+        <div class="s-item" data-step="3"><span class="dot">3</span>Paseo 与插件</div>
+        <div class="s-item" data-step="4"><span class="dot">4</span>角色与模型</div>
+        <div class="s-item" data-step="5"><span class="dot">5</span>确认与完成</div>
       </nav>
     </div>
     <div class="side-foot">
@@ -260,20 +372,19 @@ footer{
   </aside>
 
   <div class="pane">
+    <div class="drag-strip pywebview-drag-region"></div>
     <main>
       <!-- Step 1 -->
       <section id="step-1" class="stage">
         <div class="hdr">
           <h1>本机环境检测</h1>
-          <p class="sub">只读扫描 CLI、登录状态与现有配置，不会修改任何文件。</p>
+          <p class="sub">只读扫描 CLI、登录状态与 Paseo 可用 Agent 目录，不会修改任何文件。</p>
         </div>
         <div id="inspect-loading" class="group"><div class="row"><span class="row-k"><span class="spin"></span>正在检测本机环境与服务…</span></div></div>
         <div id="inspect-error" class="banner bad hidden"></div>
         <div id="inspect-body" class="hidden">
           <div class="group" id="env-group"></div>
-          <div class="group">
-            <div class="chips" id="cli-chips"></div>
-          </div>
+          <div class="group"><div class="chips" id="cli-chips"></div></div>
           <div id="inspect-note"></div>
         </div>
       </section>
@@ -282,7 +393,7 @@ footer{
       <section id="step-2" class="stage hidden">
         <div class="hdr">
           <h1>Codex 重置选择</h1>
-          <p class="sub">按需开启。已有私人规则、自定义路由与自动记忆默认受保护。</p>
+          <p class="sub">默认全开启。已有私人规则、自定义路由与自动记忆默认受保护。</p>
         </div>
         <div class="group">
           <label class="row sw-label">
@@ -315,14 +426,14 @@ footer{
       <!-- Step 3 -->
       <section id="step-3" class="stage hidden">
         <div class="hdr">
-          <h1>Paseo 协作配置</h1>
-          <p class="sub">重建全局规则与八个受管角色，本机插件、连接与 Provider 原样保留。</p>
+          <h1>Paseo 与推荐插件</h1>
+          <p class="sub">默认启用 4 款常用插件与 Better Paseo 翻译功能；可按需开启本机其他已就绪 Agent。</p>
         </div>
         <div class="group">
           <label class="row sw-label">
             <div>
               <div class="row-k">配置 Paseo 八角色与全局规则<span id="tag-paseo" class="badge hidden"></span></div>
-              <div class="row-d">写入前建立私有 ACL 备份并原子替换，检测到私有角色自动跳过。</div>
+              <div class="row-d">同步默认模型与思考强度（缺模型时自动降级为动态），保留用户自选偏好。</div>
             </div>
             <input type="checkbox" id="chk-paseo" checked><span class="ios-sw"></span>
           </label>
@@ -333,18 +444,51 @@ footer{
             </div>
             <input type="checkbox" id="chk-init-paseo"><span class="ios-sw"></span>
           </label>
+          <label class="row sw-label sub-row" id="row-better-trans">
+            <div>
+              <div class="row-k">Better Paseo 默认启用时间线翻译<span class="badge good">免费自动</span></div>
+              <div class="row-d">写入 timeline-translation.json，保留已有自定义设置。</div>
+            </div>
+            <input type="checkbox" id="chk-better-trans" checked><span class="ios-sw"></span>
+          </label>
+          <label class="row sw-label sub-row" id="row-voice">
+            <div>
+              <div class="row-k">启用本地语音与听写<span class="badge good">SenseVoice + Kokoro</span></div>
+              <div class="row-d">听写与聆听：本地 SenseVoice · 朗读：本地 Kokoro（中英双语）。</div>
+            </div>
+            <input type="checkbox" id="chk-voice" checked><span class="ios-sw"></span>
+          </label>
         </div>
-        <div class="role-grid" id="roles-grid"></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:11px;padding:0 6px 5px">
+          <span class="section-label" style="margin:0;padding:0">推荐插件（默认全开启，未装项将自动尝试安装）</span>
+          <button id="btn-agents-modal" class="btn btn-link" style="padding:2px 6px;font-size:12px" type="button">管理其他 Agent…</button>
+        </div>
+        <div class="agent-grid" id="plugin-grid"></div>
       </section>
 
       <!-- Step 4 -->
       <section id="step-4" class="stage hidden">
-        <div id="step4-hdr" class="hdr">
+        <div class="hdr">
+          <h1>角色与模型微调</h1>
+          <p class="sub">默认按任务动态选择模型；点击任意角色可指定专属 Agent、模型与思考强度。</p>
+        </div>
+        <div id="step4-skipped" class="group hidden">
+          <div class="row"><span class="row-k">你在上一步关闭了 Paseo 配置，可继续查看预览。</span></div>
+        </div>
+        <div id="step4-roles-wrap">
+          <div class="role-grid" id="roles-grid"></div>
+          <div class="group-foot">提示：自定义后的模型与思考强度将在后续 Paseo Easy 升级提示词时自动保留；若想恢复动态选择，点开对应角色选「按任务动态选」即可。</div>
+        </div>
+      </section>
+
+      <!-- Step 5 -->
+      <section id="step-5" class="stage hidden">
+        <div id="step5-hdr" class="hdr">
           <h1>确认变更并安装</h1>
-          <p class="sub">核对以下即将写入的目标文件，执行前将自动创建可回滚备份。</p>
+          <p class="sub">核对即将写入的目标文件，执行前将自动创建可回滚的私有备份。</p>
         </div>
         <div id="preview-loading" class="group hidden"><div class="row"><span class="row-k"><span class="spin"></span>正在生成变更预览…</span></div></div>
-        <div id="step4-error" class="banner bad hidden"></div>
+        <div id="step5-error" class="banner bad hidden"></div>
         <div id="preview-body" class="hidden">
           <div class="group" id="preview-group"></div>
           <div id="preview-note"></div>
@@ -376,8 +520,58 @@ footer{
   </div>
 </div>
 
-<div id="modal-backups" class="overlay hidden">
+<!-- Role Editor Apple Sheet -->
+<div id="modal-role" class="overlay hidden">
   <div class="sheet">
+    <div class="sheet-h">
+      <div>
+        <strong id="role-modal-title" style="font-size:14px">编辑角色</strong>
+        <div id="role-modal-sub" style="font-size:11.5px;color:var(--mute);margin-top:1px"></div>
+      </div>
+      <button id="btn-close-role" class="btn" type="button">取消</button>
+    </div>
+    <div class="sheet-b">
+      <div class="field">
+        <label for="sel-provider">入口 Agent（Provider）</label>
+        <select id="sel-provider"></select>
+      </div>
+      <div class="field">
+        <label for="sel-mode">权限模式（Mode）</label>
+        <select id="sel-mode"></select>
+      </div>
+      <div class="field">
+        <label for="sel-model">默认模型</label>
+        <select id="sel-model"></select>
+      </div>
+      <div class="field" id="field-thinking">
+        <label for="sel-thinking">思考强度（Thinking）</label>
+        <select id="sel-thinking"></select>
+      </div>
+    </div>
+    <div class="sheet-f">
+      <button id="btn-role-reset" class="btn btn-link" type="button">恢复动态选择</button>
+      <button id="btn-role-save" class="btn btn-primary" type="button">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<!-- Agents Modal -->
+<div id="modal-agents" class="overlay hidden">
+  <div class="sheet">
+    <div class="sheet-h">
+      <strong style="font-size:13.5px">开启其他 Agent（仅已就绪项可切换）</strong>
+      <button id="btn-close-agents" class="btn" type="button">完成</button>
+    </div>
+    <div class="sheet-b">
+      <div class="group" id="agent-modal-list"></div>
+      <div class="group-foot">开启的 Agent 将同步到 Paseo 的 agents.providers，并在下一步角色微调中可选。</div>
+    </div>
+  </div>
+</div>
+
+<!-- Backups Modal -->
+<div id="modal-backups" class="overlay hidden">
+  <div class="sheet wide">
     <div class="sheet-h">
       <strong style="font-size:13.5px">历史备份与一键回滚</strong>
       <button id="btn-close-modal" class="btn" type="button">关闭</button>
@@ -391,14 +585,35 @@ const BOOT = __WIZARD_BOOT__;
 if (window.history && window.history.replaceState) {
   window.history.replaceState(null, "", "/");
 }
+try {
+  if (window.outerWidth && window.screen && window.screen.availWidth >= 900) {
+    window.resizeTo(900, 580);
+    window.moveTo(
+      Math.max(0, Math.round((window.screen.availWidth - 900) / 2)),
+      Math.max(0, Math.round((window.screen.availHeight - 580) / 2))
+    );
+  }
+} catch (_) {}
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !$("modal-backups").classList.contains("hidden")) {
+  if (e.key === "Escape") {
     $("modal-backups").classList.add("hidden");
+    $("modal-role").classList.add("hidden");
+    $("modal-agents").classList.add("hidden");
   }
 });
 
-const state = { step: 1, inspect: null, preview: null, result: null, closed: false };
+const state = {
+  step: 1,
+  inspect: null,
+  preview: null,
+  result: null,
+  closed: false,
+  providerToggles: {},
+  pluginToggles: {},
+  roleOverrides: {},
+  editingRoleId: null
+};
 const $ = (id) => document.getElementById(id);
 
 function esc(t) {
@@ -419,20 +634,31 @@ async function api(path, body = {}) {
 }
 
 function getSelections() {
+  const providers = (state.inspect || {}).providers || {};
+  const changedProviders = {};
+  for (const [pid, want] of Object.entries(state.providerToggles)) {
+    const initial = Boolean((providers[pid] || {}).enabled);
+    if (want !== initial) changedProviders[pid] = want;
+  }
   return {
     codex_enabled: $("chk-codex").checked,
     codex_rules: $("chk-codex-rules").checked,
     codex_astra: $("chk-codex-astra").checked,
     paseo_enabled: $("chk-paseo").checked,
-    init_paseo: $("chk-init-paseo").checked
+    init_paseo: $("chk-init-paseo").checked,
+    enabled_providers: Object.keys(changedProviders).length ? changedProviders : null,
+    plugin_toggles: Object.keys(state.pluginToggles).length ? state.pluginToggles : null,
+    better_translation: $("chk-better-trans").checked && Boolean(state.pluginToggles["better-paseo"] !== false),
+    voice_enabled: $("chk-voice").checked,
+    role_overrides: Object.keys(state.roleOverrides).length ? state.roleOverrides : null
   };
 }
 
 function toneOf(val) {
   const s = String(val || "");
-  if (/^\d+\./.test(s) || s === "desktop" || s === "local" || s.includes("已配置") || s.includes("可见") || s.includes("DeepSeek") || s === "存在" || s === "present") return "good";
+  if (/^\d+\./.test(s) || s === "desktop" || s === "local" || s.includes("已配置") || s.includes("可见") || s.includes("DeepSeek") || s === "存在" || s === "present" || s === "available") return "good";
   if (s.includes("需核实") || s.includes("未就绪") || s.includes("不存在") || s === "absent") return "warn";
-  if (s.includes("未找到") || s.includes("不可用") || s.includes("跳过")) return "bad";
+  if (s.includes("未找到") || s.includes("不可用") || s.includes("跳过") || s === "unavailable") return "bad";
   return "";
 }
 
@@ -445,7 +671,7 @@ function setBadge(id, text, tone) {
 
 function syncUI() {
   const s = state.step;
-  for (let i = 1; i <= 4; i++) {
+  for (let i = 1; i <= 5; i++) {
     $("step-" + i).classList.toggle("hidden", i !== s);
     const el = document.querySelector('.s-item[data-step="' + i + '"]');
     el.classList.toggle("active", i === s);
@@ -461,13 +687,10 @@ function syncUI() {
   if (s === 1) {
     $("btn-next").textContent = "继续";
     $("btn-next").disabled = !state.inspect;
-  } else if (s === 2) {
+  } else if (s < 5) {
     $("btn-next").textContent = "继续";
     $("btn-next").disabled = false;
-  } else if (s === 3) {
-    $("btn-next").textContent = "继续";
-    $("btn-next").disabled = false;
-  } else if (s === 4) {
+  } else {
     $("btn-next").textContent = "开始配置";
     $("btn-next").disabled = true;
   }
@@ -478,7 +701,8 @@ function setStep(n) {
   syncUI();
   if (n === 2) renderStep2();
   if (n === 3) renderStep3();
-  if (n === 4) loadPreview();
+  if (n === 4) renderStep4();
+  if (n === 5) loadPreview();
 }
 
 async function runInspect() {
@@ -488,6 +712,14 @@ async function runInspect() {
   $("btn-next").disabled = true;
   try {
     state.inspect = await api("/api/inspect", {});
+    state.providerToggles = {};
+    for (const [pid, pdata] of Object.entries(state.inspect.providers || {})) {
+      state.providerToggles[pid] = Boolean(pdata.enabled);
+    }
+    state.pluginToggles = {};
+    for (const plug of (state.inspect.recommended_plugins || [])) {
+      state.pluginToggles[plug.id] = true;
+    }
     renderStep1(state.inspect);
     if (state.step === 1) $("btn-next").disabled = false;
   } catch (err) {
@@ -559,20 +791,236 @@ function renderStep3() {
   const paseoSkip = ((state.inspect || {}).skipped || []).find((s) => s.area === "Paseo");
   setBadge("tag-paseo", paseoSkip ? "当前将跳过" : "保留插件与环境", paseoSkip ? "warn" : "good");
   $("row-init-paseo").classList.toggle("hidden", !$("chk-paseo").checked || p.config === "存在");
+  $("row-better-trans").classList.toggle("hidden", !$("chk-paseo").checked);
+  $("row-voice").classList.toggle("hidden", !$("chk-paseo").checked);
 
-  const roles = (state.inspect || {}).roles || [];
-  $("roles-grid").innerHTML = roles.map((r) => (
-    '<div class="role-cell" title="' + esc(r.notes) + '">' +
-      '<div class="r-name">' + esc(r.name) + '</div>' +
-      '<div class="r-meta"><span>' + esc(r.provider) + '</span><span class="r-mode ' + (r.modeId === "build" ? "build" : "") + '">' + esc(r.modeId) + '</span></div>' +
-    '</div>'
-  )).join("");
+  const installed = p.plugins || {};
+  const recs = (state.inspect || {}).recommended_plugins || [];
+  const grid = $("plugin-grid");
+  grid.innerHTML = recs.map((plug) => {
+    const st = installed[plug.id];
+    const isInstalled = st === "running" || st === "disabled";
+    const sub = isInstalled ? (st === "running" ? "已装 · 运行中" : "已装 · 将开启") : "未装 · 自动安装";
+    const checked = state.pluginToggles[plug.id] !== false;
+    return (
+      '<label class="agent-cell sw-label">' +
+        '<div><div class="row-k" style="font-size:12.5px">' + esc(plug.name) + '</div>' +
+        '<div class="row-d" style="font-size:11px">' + esc(sub) + '</div></div>' +
+        '<input type="checkbox" class="chk-plug" data-pid="' + esc(plug.id) + '" ' + (checked ? "checked" : "") + '><span class="ios-sw"></span>' +
+      '</label>'
+    );
+  }).join("");
+  grid.querySelectorAll(".chk-plug").forEach((el) => {
+    el.addEventListener("change", (e) => {
+      state.pluginToggles[e.target.dataset.pid] = e.target.checked;
+      if (e.target.dataset.pid === "better-paseo") {
+        $("chk-better-trans").disabled = !e.target.checked;
+      }
+    });
+  });
 }
 
+function openAgentsModal() {
+  const providers = (state.inspect || {}).providers || {};
+  const names = Object.keys(providers);
+  const list = $("agent-modal-list");
+  if (!names.length) {
+    list.innerHTML = '<div class="row"><span class="row-d">离线预览或 Paseo 服务未就绪，暂未探测到动态 Agent。</span></div>';
+  } else {
+    list.innerHTML = names.map((pid) => {
+      const item = providers[pid];
+      const ready = item.status === "available" || item.available;
+      const checked = Boolean(state.providerToggles[pid]);
+      const sub = ready ? ("已就绪 · " + (item.models_count || 0) + " 模型") : "未就绪（不可开启）";
+      return (
+        '<label class="row sw-label ' + (ready ? "" : "disabled") + '">' +
+          '<div><div class="row-k">' + esc(pid) + '</div><div class="row-d">' + esc(sub) + '</div></div>' +
+          '<input type="checkbox" class="chk-prov" data-pid="' + esc(pid) + '" ' +
+          (checked ? "checked " : "") + (ready ? "" : "disabled ") + '><span class="ios-sw"></span>' +
+        '</label>'
+      );
+    }).join("");
+    list.querySelectorAll(".chk-prov").forEach((el) => {
+      el.addEventListener("change", (e) => {
+        state.providerToggles[e.target.dataset.pid] = e.target.checked;
+      });
+    });
+  }
+  $("modal-agents").classList.remove("hidden");
+}
+
+function effectiveRole(role) {
+  const ov = state.roleOverrides[role.id] || {};
+  return {
+    id: role.id,
+    name: role.name,
+    notes: role.notes,
+    provider: ov.provider !== undefined ? ov.provider : role.provider,
+    default_provider: role.default_provider || role.provider,
+    modeId: ov.modeId !== undefined ? ov.modeId : role.modeId,
+    model: ov.model !== undefined ? ov.model : (role.model || ""),
+    thinkingOptionId: ov.thinkingOptionId !== undefined ? ov.thinkingOptionId : (role.thinkingOptionId || "")
+  };
+}
+
+function modesFor(provider, currentMode) {
+  const p = ((state.inspect || {}).providers || {})[provider] || {};
+  const list = [];
+  const raw = p.modes || [];
+  for (const m of raw) {
+    const id = m === "full access" ? "full-access" : (m === "default permissions" ? "auto" : m);
+    if (id && !list.includes(id)) list.push(id);
+  }
+  if (!list.length) list.push("full-access", "build", "auto", "plan");
+  if (currentMode && !list.includes(currentMode)) list.unshift(currentMode);
+  return list;
+}
+
+function renderStep4() {
+  const on = $("chk-paseo").checked;
+  $("step4-skipped").classList.toggle("hidden", on);
+  $("step4-roles-wrap").classList.toggle("hidden", !on);
+  if (!on) return;
+
+  const roles = (state.inspect || {}).roles || [];
+  $("roles-grid").innerHTML = roles.map((raw) => {
+    const r = effectiveRole(raw);
+    const hasCustom = Boolean(r.model);
+    const shortModel = r.model ? r.model.replace(/^[^/]+\//, "") : "";
+    const label = hasCustom
+      ? (shortModel + (r.thinkingOptionId ? " · " + r.thinkingOptionId : ""))
+      : "动态按任务";
+    const fullTip = (r.notes || "") + (hasCustom ? ("\n" + r.model + (r.thinkingOptionId ? " (" + r.thinkingOptionId + ")" : "")) : "");
+    const modes = modesFor(r.provider, r.modeId);
+    const modeOpts = modes.map((m) =>
+      '<option value="' + esc(m) + '"' + (m === r.modeId ? ' selected' : '') + '>' + esc(m) + '</option>'
+    ).join("");
+    return (
+      '<div class="role-row" title="' + esc(fullTip) + '">' +
+        '<span class="r-name">' + esc(r.name) + '</span>' +
+        '<span class="r-prov">' + esc(r.provider) + '</span>' +
+        '<select class="r-mode-sel ' + (r.modeId === "build" ? "build" : "") + '" data-role="' + esc(r.id) + '">' + modeOpts + '</select>' +
+        '<button type="button" class="r-model-btn ' + (hasCustom ? "custom" : "") + '" data-role="' + esc(r.id) + '">' +
+          '<span class="r-model-txt">' + esc(label) + '</span>' +
+        '</button>' +
+        '<span class="r-chev" data-role="' + esc(r.id) + '">›</span>' +
+      '</div>'
+    );
+  }).join("");
+  $("roles-grid").querySelectorAll(".r-mode-sel").forEach((sel) => {
+    sel.addEventListener("change", (e) => {
+      const rid = e.target.dataset.role;
+      const raw = roles.find((x) => x.id === rid);
+      const cur = effectiveRole(raw);
+      state.roleOverrides[rid] = {
+        provider: cur.provider,
+        modeId: e.target.value,
+        model: cur.model,
+        thinkingOptionId: cur.thinkingOptionId
+      };
+      e.target.classList.toggle("build", e.target.value === "build");
+    });
+  });
+  $("roles-grid").querySelectorAll(".r-model-btn, .r-chev").forEach((el) => {
+    el.addEventListener("click", () => openRoleEditor(el.dataset.role));
+  });
+}
+
+function populateModels(provider, selectedModel, selectedThinking) {
+  const providers = (state.inspect || {}).providers || {};
+  const catalog = (providers[provider] || {}).models || {};
+  const modelIds = Object.keys(catalog);
+  const opts = ['<option value="">按任务动态选择（默认推荐）</option>'].concat(
+    modelIds.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>')
+  );
+  if (selectedModel && !modelIds.includes(selectedModel)) {
+    opts.push('<option value="' + esc(selectedModel) + '">' + esc(selectedModel) + '（当前配置）</option>');
+  }
+  $("sel-model").innerHTML = opts.join("");
+  $("sel-model").value = selectedModel || "";
+  populateThinking(provider, $("sel-model").value, selectedThinking);
+}
+
+function populateThinking(provider, modelId, selectedThinking) {
+  const providers = (state.inspect || {}).providers || {};
+  const catalog = (providers[provider] || {}).models || {};
+  if (!modelId) {
+    $("field-thinking").classList.add("hidden");
+    $("sel-thinking").innerHTML = '<option value="">随任务决定</option>';
+    return;
+  }
+  $("field-thinking").classList.remove("hidden");
+  const options = catalog[modelId] || [];
+  const list = ['<option value="">默认档位</option>'].concat(
+    options.map((t) => '<option value="' + esc(t) + '">' + esc(t) + '</option>')
+  );
+  if (selectedThinking && !options.includes(selectedThinking)) {
+    list.push('<option value="' + esc(selectedThinking) + '">' + esc(selectedThinking) + '</option>');
+  }
+  $("sel-thinking").innerHTML = list.join("");
+  $("sel-thinking").value = selectedThinking || "";
+}
+
+function openRoleEditor(roleId) {
+  const raw = ((state.inspect || {}).roles || []).find((r) => r.id === roleId);
+  if (!raw) return;
+  const r = effectiveRole(raw);
+  state.editingRoleId = roleId;
+  $("role-modal-title").textContent = "微调角色 · " + r.name;
+  $("role-modal-sub").textContent = r.notes || "";
+
+  const providers = (state.inspect || {}).providers || {};
+  const selectable = Object.keys(providers).filter((pid) => {
+    const p = providers[pid];
+    return (p.status === "available" || p.available) && Boolean(state.providerToggles[pid]);
+  });
+  if (!selectable.includes(r.provider)) selectable.unshift(r.provider);
+  $("sel-provider").innerHTML = selectable.map((pid) => '<option value="' + esc(pid) + '">' + esc(pid) + '</option>').join("");
+  $("sel-provider").value = r.provider;
+  const modes = modesFor(r.provider, r.modeId);
+  $("sel-mode").innerHTML = modes.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join("");
+  $("sel-mode").value = r.modeId;
+  populateModels(r.provider, r.model, r.thinkingOptionId);
+  $("modal-role").classList.remove("hidden");
+}
+
+$("sel-provider").addEventListener("change", (e) => {
+  const modes = modesFor(e.target.value, "");
+  $("sel-mode").innerHTML = modes.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join("");
+  populateModels(e.target.value, "", "");
+});
+$("sel-model").addEventListener("change", (e) => populateThinking($("sel-provider").value, e.target.value, ""));
+$("btn-close-role").addEventListener("click", () => $("modal-role").classList.add("hidden"));
+$("modal-role").addEventListener("click", (e) => { if (e.target === $("modal-role")) $("modal-role").classList.add("hidden"); });
+$("btn-role-reset").addEventListener("click", () => {
+  const raw = ((state.inspect || {}).roles || []).find((r) => r.id === state.editingRoleId);
+  if (!raw) return;
+  state.roleOverrides[raw.id] = {
+    provider: raw.default_provider || raw.provider,
+    modeId: raw.modeId,
+    model: "",
+    thinkingOptionId: ""
+  };
+  $("modal-role").classList.add("hidden");
+  renderStep4();
+});
+$("btn-role-save").addEventListener("click", () => {
+  if (!state.editingRoleId) return;
+  const model = $("sel-model").value;
+  state.roleOverrides[state.editingRoleId] = {
+    provider: $("sel-provider").value,
+    modeId: $("sel-mode").value,
+    model: model,
+    thinkingOptionId: model ? $("sel-thinking").value : ""
+  };
+  $("modal-role").classList.add("hidden");
+  renderStep4();
+});
+
 async function loadPreview() {
-  $("step4-hdr").classList.remove("hidden");
+  $("step5-hdr").classList.remove("hidden");
   $("preview-loading").classList.remove("hidden");
-  $("step4-error").classList.add("hidden");
+  $("step5-error").classList.add("hidden");
   $("preview-body").classList.add("hidden");
   $("result-body").classList.add("hidden");
   state.result = null;
@@ -580,8 +1028,8 @@ async function loadPreview() {
     state.preview = await api("/api/preview", getSelections());
     renderPreview(state.preview);
   } catch (err) {
-    $("step4-error").textContent = "生成预览失败：" + err.message;
-    $("step4-error").classList.remove("hidden");
+    $("step5-error").textContent = "生成预览失败：" + err.message;
+    $("step5-error").classList.remove("hidden");
   } finally {
     $("preview-loading").classList.add("hidden");
   }
@@ -590,7 +1038,12 @@ async function loadPreview() {
 function renderPreview(data) {
   const proposed = data.proposed || {};
   const keys = Object.keys(proposed);
-  const labels = { rules: "Codex 全局规则", toml: "Codex 模型配置", paseo: "Paseo 协作配置" };
+  const labels = {
+    rules: "Codex 全局规则",
+    toml: "Codex 模型配置",
+    paseo: "Paseo 协作配置",
+    better_translation: "Better Paseo 翻译设置"
+  };
   if (keys.length) {
     $("preview-group").innerHTML = keys.map((k) => {
       const item = proposed[k];
@@ -617,13 +1070,13 @@ async function runApply() {
   if (!state.preview || !state.preview.token) return;
   $("btn-next").disabled = true;
   $("btn-back").disabled = true;
-  $("step4-error").classList.add("hidden");
+  $("step5-error").classList.add("hidden");
   try {
     state.result = await api("/api/apply", Object.assign(getSelections(), { approve: state.preview.token }));
     renderResult(state.result);
   } catch (err) {
-    $("step4-error").textContent = "执行失败：" + err.message;
-    $("step4-error").classList.remove("hidden");
+    $("step5-error").textContent = "执行失败：" + err.message;
+    $("step5-error").classList.remove("hidden");
     $("btn-next").disabled = false;
   } finally {
     $("btn-back").disabled = false;
@@ -631,7 +1084,7 @@ async function runApply() {
 }
 
 function renderResult(res) {
-  $("step4-hdr").classList.add("hidden");
+  $("step5-hdr").classList.add("hidden");
   $("preview-body").classList.add("hidden");
   const ok = res.decision === "applied" || res.decision === "unchanged";
   const pills = [];
@@ -662,8 +1115,8 @@ async function undoLast() {
       '<div class="done-circle">↺</div><h1>已撤销本次更改</h1><p class="sub" style="margin-top:4px">所有文件已恢复至修改前快照并完成核验。</p>';
     $("btn-undo").classList.add("hidden");
   } catch (err) {
-    $("step4-error").textContent = "撤销失败：" + err.message;
-    $("step4-error").classList.remove("hidden");
+    $("step5-error").textContent = "撤销失败：" + err.message;
+    $("step5-error").classList.remove("hidden");
     $("btn-undo").disabled = false;
   }
 }
@@ -704,7 +1157,10 @@ async function shutdownAndExit() {
   if (state.closed) return;
   state.closed = true;
   try { await api("/api/shutdown", {}); } catch (_) {}
-  for (let i = 1; i <= 4; i++) $("step-" + i).classList.add("hidden");
+  if (window.pywebview && window.pywebview.api && window.pywebview.api.close) {
+    try { window.pywebview.api.close(); return; } catch (_) {}
+  }
+  for (let i = 1; i <= 5; i++) $("step-" + i).classList.add("hidden");
   $("footer").classList.add("hidden");
   $("step-closed").classList.remove("hidden");
   window.close();
@@ -715,10 +1171,15 @@ $("chk-codex").addEventListener("change", (e) => $("codex-sub").classList.toggle
 $("chk-paseo").addEventListener("change", (e) => {
   const exists = (((state.inspect || {}).audit || {}).paseo || {}).config === "存在";
   $("row-init-paseo").classList.toggle("hidden", !e.target.checked || exists);
+  $("row-better-trans").classList.toggle("hidden", !e.target.checked);
+  $("row-voice").classList.toggle("hidden", !e.target.checked);
 });
+$("btn-agents-modal").addEventListener("click", openAgentsModal);
+$("btn-close-agents").addEventListener("click", () => $("modal-agents").classList.add("hidden"));
+$("modal-agents").addEventListener("click", (e) => { if (e.target === $("modal-agents")) $("modal-agents").classList.add("hidden"); });
 $("btn-left").addEventListener("click", runInspect);
 $("btn-back").addEventListener("click", () => { if (state.step > 1) setStep(state.step - 1); });
-$("btn-next").addEventListener("click", () => { if (state.step < 4) setStep(state.step + 1); else runApply(); });
+$("btn-next").addEventListener("click", () => { if (state.step < 5) setStep(state.step + 1); else runApply(); });
 $("btn-undo").addEventListener("click", undoLast);
 $("btn-finish").addEventListener("click", shutdownAndExit);
 $("btn-exit-side").addEventListener("click", shutdownAndExit);
