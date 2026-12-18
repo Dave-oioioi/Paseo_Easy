@@ -74,4 +74,8 @@ Paseo Easy 是面向 Windows 的安全配置向导与部署工具。它先只读
 > [!IMPORTANT]
 > 五个角色默认沿用 `full-access`，日常助手、资料和打杂使用 `build`，可在向导第 4 步逐项修改。派工确认与高风险操作审批依赖 Agent 遵守规则，实际权限由客户端执行。备份与恢复方法见 [部署与配置指南](./Paseo-Easy-部署与配置.md)。
 
-<div align="center"><sub>Paseo Easy · v1.0.0 · Windows First</sub></div>
+## 开源协议
+
+本项目基于 [MIT License](./LICENSE) 开源发布。
+
+<div align="center"><sub>Paseo Easy · v1.0.0 · Windows First · MIT License</sub></div>
