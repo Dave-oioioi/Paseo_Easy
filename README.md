@@ -20,7 +20,7 @@ Paseo Easy 是面向 Windows 的安全配置向导与部署工具。它先只读
 
 ### 方式一：下载单文件免安装版（推荐）
 
-前往 [GitHub Releases](https://github.com/Dave-oioioi/Paseo/releases) 下载 **`Paseo-Easy.exe`**，无需安装 Python，双击即开、设完即退，不留常驻进程。
+前往 [GitHub Releases](https://github.com/Dave-oioioi/Paseo_Easy/releases) 下载 **`Paseo-Easy.exe`**，无需安装 Python，双击即开、设完即退，不留常驻进程。
 
 ### 方式二：从源码运行（Python 3.11+）
 
