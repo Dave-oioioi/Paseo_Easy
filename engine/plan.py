@@ -1,12 +1,22 @@
 """Prepare independent modules in deployment order. Commit only the previewed bytes."""
 import os
+import re
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import codex, paseo, probe
-from .storage import Blocked, apply, local, read, rollback, sha, encoded
+from . import codex, paseo, probe, storage
+from .storage import Blocked, apply, local, parse, read, rollback, sha, encoded
 
-ROOT = Path(__file__).resolve().parents[1]
+
+def resource_root():
+    frozen = getattr(sys, "_MEIPASS", None)
+    if frozen:
+        return Path(frozen)
+    return Path(__file__).resolve().parents[1]
+
+
+ROOT = resource_root()
 
 
 @dataclass
@@ -51,7 +61,7 @@ def reason(error):
     return type(error).__name__ + "，请核对文件格式、权限或本机环境"
 
 
-def make(args):
+def make(args, cached_probe=None):
     files = targets(args)
     selected = files["paseo"].parent if "paseo" in files else None
     plan = Plan(files)
@@ -61,7 +71,10 @@ def make(args):
         except (OSError, Blocked):
             plan.skip("Paseo", "目标路径无效或包含链接")
             selected = None
-    info, cli = probe.inspect(args.scope if selected else "codex", selected, args.offline)
+    if cached_probe is not None:
+        info, cli = cached_probe
+    else:
+        info, cli = probe.inspect(args.scope if selected else "codex", selected, args.offline)
     for key, build in (("codex", codex.build), ("paseo", paseo.build)):
         if key == "paseo" and not selected or key == "codex" and "toml" not in files:
             continue
@@ -106,3 +119,78 @@ def commit(plan, cli, keys=None):
 
 def rollback_run(args):
     return rollback(args.run_id, targets(args), state_dir() / "backups")
+
+
+def apply_plan(draft, cli, scope, report):
+    """Shared staged commit + Paseo reload pipeline for both CLI and wizard."""
+    stages = []
+    if scope != "paseo":
+        stages.append(("Codex", ["rules", "toml"]))
+    if scope != "codex":
+        stages.append(("Paseo", ["paseo"]))
+    for name, keys in stages:
+        if not any(key in draft.changes for key in keys):
+            continue
+        # Codex changes complete before Paseo receives the complete replacement.
+        try:
+            backup = commit(draft, cli, keys)
+            if backup:
+                report["backup_ids"].append(backup)
+                report["written"].extend(key for key in keys if key in draft.changes)
+            if "paseo" in keys and backup:
+                try:
+                    status = probe.reload_local(cli, draft.targets["paseo"].parent)
+                    report["reload"] = status
+                    if status["restartRequiredPaths"] or status["overrideControlledPaths"]:
+                        report["manual"].append("存在待重启或受外部覆盖的 Paseo 设置，未自动重启。")
+                        report["decision"] = "applied_with_manual_restart"
+                        break
+                except (Blocked, OSError, ValueError, TypeError) as error:
+                    report["reload_status"] = reason(error)
+                    report["decision"] = "saved_reload_unverified"
+                    break
+        except (Blocked, OSError, ValueError, TypeError) as error:
+            draft.skip(name, reason(error))
+            # The other module is independent, so its confirmed safe work can proceed.
+            continue
+    if report["decision"] == "preview":
+        report["decision"] = "applied" if report["written"] else "unchanged"
+    if report["skipped"] and report["decision"] == "applied":
+        report["decision"] = "applied_with_skips"
+    return report
+
+
+def save_report(report):
+    location = state_dir() / "reports" / (storage.stamp() + ".json")
+    local(location.parent).mkdir(exist_ok=True, parents=True)
+    with location.open("xb") as out:
+        out.write(encoded(report))
+    return location
+
+
+def list_backups(limit=20):
+    vault = state_dir() / "backups"
+    if not vault.is_dir():
+        return []
+    items = []
+    for folder in sorted(vault.iterdir(), key=lambda p: p.name, reverse=True):
+        if not re.fullmatch(r"\d{8}T\d{6}Z-[0-9a-f]{10}", folder.name):
+            continue
+        try:
+            raw = read(folder / "journal.json")
+            entries = parse(raw) if raw else []
+        except (Blocked, OSError, ValueError):
+            continue
+        if not isinstance(entries, list) or not entries:
+            continue
+        items.append({
+            "run_id": folder.name,
+            "entries": [
+                {"key": e.get("key", ""), "path": e.get("path", ""),
+                 "before": str(e.get("before", ""))[:12], "after": str(e.get("after", ""))[:12]}
+                for e in entries if isinstance(e, dict)
+            ]
+        })
+        if len(items) >= limit:
+            break
+    return items

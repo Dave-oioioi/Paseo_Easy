@@ -1,6 +1,6 @@
 ﻿[CmdletBinding()]
 param(
-    [ValidateSet('check','plan','guided','auto','rollback')]
+    [ValidateSet('wizard','check','plan','guided','auto','rollback')]
     [string]$Mode = 'check',
     [ValidateSet('all','codex','paseo')]
     [string]$Scope = 'all',
@@ -13,7 +13,8 @@ param(
     [string]$Approve,
     [switch]$Offline,
     [switch]$InitializePaseo,
-    [switch]$Json
+    [switch]$Json,
+    [switch]$NoBrowser
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,6 +48,7 @@ if ($Approve) { $arguments += @('--approve', $Approve) }
 if ($Offline) { $arguments += '--offline' }
 if ($InitializePaseo) { $arguments += '--init-paseo' }
 if ($Json) { $arguments += '--json' }
+if ($NoBrowser) { $arguments += '--no-browser' }
 
 Push-Location -LiteralPath $repoRoot
 try {

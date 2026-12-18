@@ -90,11 +90,14 @@ def build(plan, args, info, root):
     path = plan.targets["paseo"]
     data = read(path)
     spec = policy(root)
+    detected_plugins = info.get("plugins") or {}
+    recommended = ("better-paseo", "beautiful-chat", "sidechat", "bots", "genui")
+    plugin_audit = {key: detected_plugins.get(key, "未核实或缺失") for key in recommended}
+    for key, val in detected_plugins.items():
+        plugin_audit.setdefault(key, val)
     audit = plan.audit["paseo"] = {
         "strategy": "replace_preserving_environment", "config": "存在" if data is not None else "不存在",
-        "roles": [], "plugins": {key: (info.get("plugins") or {}).get(key, "未核实或缺失")
-                                 for key in ("better-paseo","better-paseo-antigravity","inline-image-preview",
-                                             "genui","usage-monitor")}}
+        "roles": [], "plugins": plugin_audit}
     if data is None and not args.init_paseo:
         plan.skip("Paseo", "请先打开客户端完成初始化，或在本地服务就绪后指定 --init-paseo")
         return

@@ -300,9 +300,9 @@ class Isolated(unittest.TestCase):
     def test_windows_launchers(self):
         self.seed()
         env=dict(os.environ,USERPROFILE=str(self.user))
-        for cmd in (["cmd.exe","/d","/c","Paseo-Easy.cmd","--offline","--json"],
+        for cmd in (["cmd.exe","/d","/c",str(ROOT/"Paseo-Easy.cmd"),"--offline","--json"],
                     ["powershell.exe","-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass",
-                     "-File","Paseo-Easy.ps1","-Mode","plan","-Offline","-Json","-Astra"]):
+                     "-File",str(ROOT/"Paseo-Easy.ps1"),"-Mode","plan","-Offline","-Json","-Astra"]):
             result=subprocess.run(cmd,cwd=ROOT,env=env,capture_output=True,timeout=20)
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertTrue(json.loads(result.stdout)["environment"]["offline"])
@@ -346,7 +346,7 @@ class Isolated(unittest.TestCase):
         env=dict(os.environ,USERPROFILE=str(self.user),ProgramFiles=str(self.base),
                  PATH=os.pathsep.join(map(str,[binary,Path(sys.executable).parent,system/"System32",system])))
         env["ProgramFiles(x86)"]=str(self.base)
-        result=subprocess.run([str(system/"System32/cmd.exe"),"/d","/c","Paseo-Easy-Auto.cmd"],
+        result=subprocess.run([str(system/"System32/cmd.exe"),"/d","/c",str(ROOT/"Paseo-Easy-Auto.cmd")],
                               cwd=ROOT,env=env,capture_output=True,timeout=45)
         self.assertEqual(result.returncode,0,(result.stdout.decode(errors="replace"),result.stderr))
         self.assertEqual(len(json.loads((self.ph/"config.json").read_bytes())["daemon"]["agentProfiles"]),8)

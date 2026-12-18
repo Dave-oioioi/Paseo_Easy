@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paseo Easy</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sidebar:#ececef;
+  --canvas:#f5f5f7;
+  --group:#ffffff;
+  --sep:rgba(60,60,67,0.12);
+  --sep-strong:rgba(0,0,0,0.08);
+  --ink:#1d1d1f;
+  --dim:#6e6e73;
+  --mute:#86868b;
+  --blue:#007aff;
+  --blue-hover:#0066d6;
+  --green:#34c759;
+  --green-ink:#1f8a3c;
+  --green-bg:rgba(52,199,89,0.13);
+  --amber:#ff9500;
+  --amber-ink:#a85d00;
+  --amber-bg:rgba(255,149,0,0.14);
+  --red:#ff3b30;
+  --red-ink:#c92a22;
+  --red-bg:rgba(255,59,48,0.12);
+  --font:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Segoe UI Variable','Segoe UI','Microsoft YaHei UI',sans-serif;
+  --mono:'SF Mono','Cascadia Mono',Consolas,monospace;
+}
+html,body{
+  width:100vw;height:100vh;overflow:hidden;
+  background:var(--canvas);color:var(--ink);
+  font:13px/1.45 var(--font);
+  font-variant-numeric:tabular-nums;
+  user-select:none;-webkit-font-smoothing:antialiased;
+}
+.app{width:100vw;height:100vh;display:flex;overflow:hidden}
+
+/* Left macOS Installer Sidebar */
+aside{
+  width:206px;flex-shrink:0;
+  background:var(--sidebar);
+  border-right:1px solid var(--sep-strong);
+  padding:22px 16px 16px;
+  display:flex;flex-direction:column;justify-content:space-between;
+}
+.app-id{display:flex;align-items:center;gap:11px;padding:0 4px 20px}
+.app-icon{
+  width:34px;height:34px;border-radius:8px;flex-shrink:0;
+  background:linear-gradient(180deg,#2b95ff 0%,#0066e6 100%);
+  display:grid;place-items:center;color:#fff;font-weight:700;font-size:16px;letter-spacing:-.5px;
+}
+.app-name{font-size:14.5px;font-weight:600;letter-spacing:-.2px;line-height:1.2}
+.app-ver{font-size:11px;color:var(--mute);margin-top:2px;display:flex;align-items:center;gap:6px}
+.mini-tag{
+  font-size:10px;font-weight:600;padding:0 5px;border-radius:4px;
+  background:var(--amber-bg);color:var(--amber-ink);
+}
+
+.steps{display:flex;flex-direction:column;gap:4px}
+.s-item{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 8px;border-radius:7px;
+  color:var(--mute);font-size:13px;font-weight:500;
+  transition:background .15s,color .15s;
+}
+.s-item .dot{
+  width:18px;height:18px;border-radius:50%;flex-shrink:0;
+  border:1.5px solid #c7c7cc;display:grid;place-items:center;
+  font-size:10px;font-weight:700;color:transparent;transition:all .18s;
+}
+.s-item.active{background:rgba(0,0,0,0.055);color:var(--ink);font-weight:600}
+.s-item.active .dot{border-color:var(--blue);background:var(--blue);color:#fff}
+.s-item.done{color:var(--dim)}
+.s-item.done .dot{border-color:var(--green);background:var(--green);color:#fff}
+
+.side-foot{display:flex;flex-direction:column;gap:2px;padding-top:10px;border-top:1px solid var(--sep-strong)}
+.side-btn{
+  width:100%;text-align:left;background:transparent;border:0;border-radius:6px;
+  padding:7px 9px;font:500 12.5px var(--font);color:var(--dim);cursor:pointer;
+  transition:background .12s,color .12s;
+}
+.side-btn:hover{background:rgba(0,0,0,0.055);color:var(--ink)}
+
+/* Right Native Canvas */
+.pane{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--canvas);overflow:hidden}
+main{
+  flex:1;min-height:0;overflow:hidden;
+  padding:26px 30px 10px;
+  display:flex;flex-direction:column;
+}
+.stage{
+  flex:1;min-height:0;display:flex;flex-direction:column;
+  animation:appleIn .2s cubic-bezier(.25,.8,.25,1);
+}
+@keyframes appleIn{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:translateX(0)}}
+
+.hdr{margin-bottom:16px}
+h1{font-size:20px;font-weight:600;letter-spacing:-.4px;color:var(--ink)}
+.sub{font-size:12.5px;color:var(--mute);margin-top:3px}
+
+/* Apple Inset Grouped List */
+.group{background:var(--group);border-radius:10px;overflow:hidden}
+.group + .group{margin-top:12px}
+.row{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:10px 14px;position:relative;
+}
+.row + .row::before{
+  content:"";position:absolute;top:0;left:14px;right:0;height:1px;background:var(--sep);
+}
+.row-k{font-size:13px;font-weight:500;color:var(--ink);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.row-d{font-size:11.5px;color:var(--mute);margin-top:1px}
+.row-v{font:500 12.5px var(--mono);color:var(--dim);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.group-foot{font-size:11.5px;color:var(--mute);padding:7px 6px 0;line-height:1.45}
+
+/* Status dots & pills */
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--dim)}
+.st i{width:7px;height:7px;border-radius:50%;background:#c7c7cc;display:inline-block}
+.st.good{color:var(--green-ink)}.st.good i{background:var(--green)}
+.st.warn{color:var(--amber-ink)}.st.warn i{background:var(--amber)}
+.st.bad{color:var(--red-ink)}.st.bad i{background:var(--red)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px}
+.chip{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:500;
+  background:#f2f2f7;color:var(--dim);
+}
+.chip i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.good{background:var(--green-bg);color:var(--green-ink)}
+.chip.warn{background:var(--amber-bg);color:var(--amber-ink)}
+.chip.bad{background:var(--red-bg);color:var(--red-ink)}
+
+.badge{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:#f2f2f7;color:var(--dim)}
+.badge.good{background:var(--green-bg);color:var(--green-ink)}
+.badge.warn{background:var(--amber-bg);color:var(--amber-ink)}
+
+/* iOS / macOS Green Toggle Switch */
+.sw-label{cursor:pointer}
+.sw-label:hover{background:#fafafa}
+.sw-label input{display:none}
+.ios-sw{
+  width:38px;height:22px;border-radius:99px;background:#e5e5ea;
+  position:relative;flex-shrink:0;transition:background .2s cubic-bezier(.4,0,.2,1);
+}
+.ios-sw::after{
+  content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 2px rgba(0,0,0,0.18);
+  transition:transform .2s cubic-bezier(.4,0,.2,1);
+}
+.sw-label input:checked + .ios-sw{background:var(--green)}
+.sw-label input:checked + .ios-sw::after{transform:translateX(16px)}
+.sub-row{padding-left:24px}
+
+/* Compact 4x2 Apple Role Grid inside Grouped Card */
+.role-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  background:var(--group);border-radius:10px;overflow:hidden;margin-top:12px;
+}
+.role-cell{
+  padding:9px 11px;border-right:1px solid var(--sep);border-bottom:1px solid var(--sep);
+}
+.role-cell:nth-child(4n){border-right:0}
+.role-cell:nth-child(n+5){border-bottom:0}
+.r-name{font-size:12.5px;font-weight:600;color:var(--ink)}
+.r-meta{font:500 10.5px var(--mono);color:var(--mute);margin-top:2px;display:flex;justify-content:space-between}
+.r-mode{color:var(--blue)}.r-mode.build{color:var(--green-ink)}
+
+/* Banner / Notice */
+.banner{
+  margin-top:10px;padding:9px 12px;border-radius:8px;font-size:12px;
+  background:var(--amber-bg);color:var(--amber-ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.banner.bad{background:var(--red-bg);color:var(--red-ink)}
+.banner.good{background:var(--green-bg);color:var(--green-ink)}
+
+/* Done state */
+.done-box{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.done-circle{
+  width:54px;height:54px;border-radius:50%;margin-bottom:14px;
+  display:grid;place-items:center;font-size:26px;font-weight:600;
+  background:var(--green-bg);color:var(--green-ink);
+}
+.done-circle.warn{background:var(--amber-bg);color:var(--amber-ink)}
+.done-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}
+
+/* Bottom macOS Action Bar */
+footer{
+  height:56px;padding:0 30px;flex-shrink:0;
+  border-top:1px solid var(--sep-strong);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.actions{display:flex;align-items:center;gap:8px}
+.btn{
+  font:500 13px var(--font);border-radius:6px;padding:6px 16px;cursor:pointer;
+  border:1px solid rgba(0,0,0,0.12);background:#fff;color:var(--ink);
+  transition:background .12s,opacity .12s,transform .08s;
+}
+.btn:hover:not(:disabled){background:#f0f0f2}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff;padding:6px 18px}
+.btn-primary:hover:not(:disabled){background:var(--blue-hover);border-color:var(--blue-hover)}
+.btn-danger{background:var(--red-bg);border-color:transparent;color:var(--red-ink)}
+.btn-danger:hover:not(:disabled){background:rgba(255,59,48,0.2)}
+.btn-link{background:transparent;border-color:transparent;color:var(--blue);padding:6px 8px}
+.btn-link:hover:not(:disabled){background:rgba(0,122,255,0.08)}
+
+/* Sheet Modal for Backups */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.24);
+  display:grid;place-items:center;z-index:50;padding:24px;
+}
+.sheet{
+  background:var(--canvas);border-radius:12px;width:min(540px,100%);max-height:76vh;
+  display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 18px 48px rgba(0,0,0,0.22);
+}
+.sheet-h{
+  padding:14px 18px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--sep-strong);background:#fff;
+}
+.sheet-b{padding:14px 18px;overflow-y:auto}
+
+.hidden{display:none!important}
+.spin{
+  display:inline-block;width:12px;height:12px;border:1.8px solid #d1d1d6;
+  border-top-color:var(--blue);border-radius:50%;animation:sp .7s linear infinite;
+  vertical-align:-2px;margin-right:6px;
+}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div>
+      <div class="app-id">
+        <div class="app-icon">P</div>
+        <div>
+          <div class="app-name">Paseo Easy</div>
+          <div class="app-ver">v2.2 <span id="offline-tag" class="mini-tag hidden">只读</span></div>
+        </div>
+      </div>
+      <nav class="steps" id="stepper">
+        <div class="s-item active" data-step="1"><span class="dot">1</span>环境检测</div>
+        <div class="s-item" data-step="2"><span class="dot">2</span>Codex 设置</div>
+        <div class="s-item" data-step="3"><span class="dot">3</span>Paseo 配置</div>
+        <div class="s-item" data-step="4"><span class="dot">4</span>确认与完成</div>
+      </nav>
+    </div>
+    <div class="side-foot">
+      <button id="btn-backups" class="side-btn" type="button">历史备份与回滚…</button>
+      <button id="btn-exit-side" class="side-btn" type="button">退出向导</button>
+    </div>
+  </aside>
+
+  <div class="pane">
+    <main>
+      <!-- Step 1 -->
+      <section id="step-1" class="stage">
+        <div class="hdr">
+          <h1>本机环境检测</h1>
+          <p class="sub">只读扫描 CLI、登录状态与现有配置，不会修改任何文件。</p>
+        </div>
+        <div id="inspect-loading" class="group"><div class="row"><span class="row-k"><span class="spin"></span>正在检测本机环境与服务…</span></div></div>
+        <div id="inspect-error" class="banner bad hidden"></div>
+        <div id="inspect-body" class="hidden">
+          <div class="group" id="env-group"></div>
+          <div class="group">
+            <div class="chips" id="cli-chips"></div>
+          </div>
+          <div id="inspect-note"></div>
+        </div>
+      </section>
+
+      <!-- Step 2 -->
+      <section id="step-2" class="stage hidden">
+        <div class="hdr">
+          <h1>Codex 重置选择</h1>
+          <p class="sub">按需开启。已有私人规则、自定义路由与自动记忆默认受保护。</p>
+        </div>
+        <div class="group">
+          <label class="row sw-label">
+            <div>
+              <div class="row-k">配置 Codex</div>
+              <div class="row-d">关闭将跳过 Codex，直接进入 Paseo 配置。</div>
+            </div>
+            <input type="checkbox" id="chk-codex" checked><span class="ios-sw"></span>
+          </label>
+          <div id="codex-sub">
+            <label class="row sw-label sub-row">
+              <div>
+                <div class="row-k">写入全局工作约定（AGENTS.md）<span id="tag-codex-rules" class="badge hidden"></span></div>
+                <div class="row-d">仅在无私人规则且无 override 时写入三条默认约定。</div>
+              </div>
+              <input type="checkbox" id="chk-codex-rules" checked><span class="ios-sw"></span>
+            </label>
+            <label class="row sw-label sub-row">
+              <div>
+                <div class="row-k">迁移默认模型至 GPT-6.3 Astra<span id="tag-codex-astra" class="badge hidden"></span></div>
+                <div class="row-d">仅对原生 OpenAI 路由生效；自定义 Provider 自动跳过。</div>
+              </div>
+              <input type="checkbox" id="chk-codex-astra" checked><span class="ios-sw"></span>
+            </label>
+          </div>
+        </div>
+        <div class="group-foot" id="codex-foot"></div>
+      </section>
+
+      <!-- Step 3 -->
+      <section id="step-3" class="stage hidden">
+        <div class="hdr">
+          <h1>Paseo 协作配置</h1>
+          <p class="sub">重建全局规则与八个受管角色，本机插件、连接与 Provider 原样保留。</p>
+        </div>
+        <div class="group">
+          <label class="row sw-label">
+            <div>
+              <div class="row-k">配置 Paseo 八角色与全局规则<span id="tag-paseo" class="badge hidden"></span></div>
+              <div class="row-d">写入前建立私有 ACL 备份并原子替换，检测到私有角色自动跳过。</div>
+            </div>
+            <input type="checkbox" id="chk-paseo" checked><span class="ios-sw"></span>
+          </label>
+          <label class="row sw-label sub-row hidden" id="row-init-paseo">
+            <div>
+              <div class="row-k">初始化缺失的 config.json</div>
+              <div class="row-d">当前未发现 Paseo 配置文件，允许在本地服务就绪时新建。</div>
+            </div>
+            <input type="checkbox" id="chk-init-paseo"><span class="ios-sw"></span>
+          </label>
+        </div>
+        <div class="role-grid" id="roles-grid"></div>
+      </section>
+
+      <!-- Step 4 -->
+      <section id="step-4" class="stage hidden">
+        <div id="step4-hdr" class="hdr">
+          <h1>确认变更并安装</h1>
+          <p class="sub">核对以下即将写入的目标文件，执行前将自动创建可回滚备份。</p>
+        </div>
+        <div id="preview-loading" class="group hidden"><div class="row"><span class="row-k"><span class="spin"></span>正在生成变更预览…</span></div></div>
+        <div id="step4-error" class="banner bad hidden"></div>
+        <div id="preview-body" class="hidden">
+          <div class="group" id="preview-group"></div>
+          <div id="preview-note"></div>
+        </div>
+        <div id="result-body" class="done-box hidden"></div>
+      </section>
+
+      <!-- Closed -->
+      <section id="step-closed" class="stage hidden">
+        <div class="done-box">
+          <div class="done-circle">✓</div>
+          <h1>向导已退出</h1>
+          <p class="sub" style="margin-top:6px">后台服务已干净关闭，无常驻进程，现在可以关闭此窗口。</p>
+        </div>
+      </section>
+    </main>
+
+    <footer id="footer">
+      <div>
+        <button id="btn-left" class="btn btn-link" type="button">重新检测</button>
+      </div>
+      <div class="actions">
+        <button id="btn-back" class="btn hidden" type="button">返回</button>
+        <button id="btn-undo" class="btn btn-danger hidden" type="button">撤销本次更改</button>
+        <button id="btn-next" class="btn btn-primary" type="button" disabled>继续</button>
+        <button id="btn-finish" class="btn btn-primary hidden" type="button">完成</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<div id="modal-backups" class="overlay hidden">
+  <div class="sheet">
+    <div class="sheet-h">
+      <strong style="font-size:13.5px">历史备份与一键回滚</strong>
+      <button id="btn-close-modal" class="btn" type="button">关闭</button>
+    </div>
+    <div class="sheet-b" id="modal-backups-body"></div>
+  </div>
+</div>
+
+<script>
+const BOOT = __WIZARD_BOOT__;
+if (window.history && window.history.replaceState) {
+  window.history.replaceState(null, "", "/");
+}
+document.addEventListener("contextmenu", (e) => e.preventDefault());
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("modal-backups").classList.contains("hidden")) {
+    $("modal-backups").classList.add("hidden");
+  }
+});
+
+const state = { step: 1, inspect: null, preview: null, result: null, closed: false };
+const $ = (id) => document.getElementById(id);
+
+function esc(t) {
+  return String(t ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+async function api(path, body = {}) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Wizard-Token": BOOT.token },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({ ok: false, error: "响应解析失败" }));
+  if (!res.ok || data.ok === false) throw new Error(data.error || ("请求失败 (" + res.status + ")"));
+  return data;
+}
+
+function getSelections() {
+  return {
+    codex_enabled: $("chk-codex").checked,
+    codex_rules: $("chk-codex-rules").checked,
+    codex_astra: $("chk-codex-astra").checked,
+    paseo_enabled: $("chk-paseo").checked,
+    init_paseo: $("chk-init-paseo").checked
+  };
+}
+
+function toneOf(val) {
+  const s = String(val || "");
+  if (/^\d+\./.test(s) || s === "desktop" || s === "local" || s.includes("已配置") || s.includes("可见") || s.includes("DeepSeek") || s === "存在" || s === "present") return "good";
+  if (s.includes("需核实") || s.includes("未就绪") || s.includes("不存在") || s === "absent") return "warn";
+  if (s.includes("未找到") || s.includes("不可用") || s.includes("跳过")) return "bad";
+  return "";
+}
+
+function setBadge(id, text, tone) {
+  const el = $(id);
+  if (!text) { el.classList.add("hidden"); return; }
+  el.textContent = text;
+  el.className = "badge " + (tone || "");
+}
+
+function syncUI() {
+  const s = state.step;
+  for (let i = 1; i <= 4; i++) {
+    $("step-" + i).classList.toggle("hidden", i !== s);
+    const el = document.querySelector('.s-item[data-step="' + i + '"]');
+    el.classList.toggle("active", i === s);
+    el.classList.toggle("done", i < s);
+    el.querySelector(".dot").textContent = i < s ? "✓" : String(i);
+  }
+  $("btn-left").classList.toggle("hidden", s !== 1);
+  $("btn-back").classList.toggle("hidden", s === 1);
+  $("btn-undo").classList.add("hidden");
+  $("btn-finish").classList.add("hidden");
+  $("btn-next").classList.remove("hidden");
+
+  if (s === 1) {
+    $("btn-next").textContent = "继续";
+    $("btn-next").disabled = !state.inspect;
+  } else if (s === 2) {
+    $("btn-next").textContent = "继续";
+    $("btn-next").disabled = false;
+  } else if (s === 3) {
+    $("btn-next").textContent = "继续";
+    $("btn-next").disabled = false;
+  } else if (s === 4) {
+    $("btn-next").textContent = "开始配置";
+    $("btn-next").disabled = true;
+  }
+}
+
+function setStep(n) {
+  state.step = n;
+  syncUI();
+  if (n === 2) renderStep2();
+  if (n === 3) renderStep3();
+  if (n === 4) loadPreview();
+}
+
+async function runInspect() {
+  $("inspect-loading").classList.remove("hidden");
+  $("inspect-error").classList.add("hidden");
+  $("inspect-body").classList.add("hidden");
+  $("btn-next").disabled = true;
+  try {
+    state.inspect = await api("/api/inspect", {});
+    renderStep1(state.inspect);
+    if (state.step === 1) $("btn-next").disabled = false;
+  } catch (err) {
+    $("inspect-error").textContent = "检测失败：" + err.message;
+    $("inspect-error").classList.remove("hidden");
+  } finally {
+    $("inspect-loading").classList.add("hidden");
+  }
+}
+
+function renderStep1(data) {
+  const env = data.environment || {};
+  const codex = (data.audit || {}).codex || {};
+  const paseo = (data.audit || {}).paseo || {};
+  const daemonText = env.daemon ? (env.daemon + (env.daemon_version ? " · " + env.daemon_version : "")) : (env.offline ? "离线跳过" : "未就绪");
+  const rows = [
+    ["系统环境", (env.os || "-") + " · Python " + (env.python || "-"), "good"],
+    ["Paseo 本地服务", daemonText, toneOf(env.daemon || (env.offline ? "" : "未就绪"))],
+    ["Codex 当前状态", (codex.config || "未发现") + (codex.model ? " · " + codex.model : ""), toneOf(codex.config)],
+    ["Paseo 配置状态", (paseo.config || "未知") + (paseo.profiles_total != null ? " · " + paseo.profiles_total + " 个角色" : ""), toneOf(paseo.config)]
+  ];
+  $("env-group").innerHTML = rows.map(([k, v, t]) =>
+    '<div class="row"><span class="row-k">' + esc(k) + '</span><span class="st ' + t + '"><i></i>' + esc(v) + '</span></div>'
+  ).join("");
+
+  const chips = [];
+  const core = ["paseo", "codex", "agy", "opencode"];
+  const tools = env.tools || {};
+  for (const k of core) {
+    if (k in tools) chips.push('<span class="chip ' + toneOf(tools[k]) + '"><i></i>' + esc(k) + ' ' + esc(tools[k]) + '</span>');
+  }
+  for (const [k, v] of Object.entries(tools)) {
+    if (!core.includes(k) && toneOf(v) !== "good") chips.push('<span class="chip ' + toneOf(v) + '"><i></i>' + esc(k) + ' ' + esc(v) + '</span>');
+  }
+  for (const [k, v] of Object.entries(env.auth || {})) {
+    chips.push('<span class="chip ' + toneOf(v) + '"><i></i>' + esc(k) + ' · ' + esc(v) + '</span>');
+  }
+  if (!chips.length) chips.push('<span class="chip warn"><i></i>离线只读预览，未探测外部 CLI</span>');
+  $("cli-chips").innerHTML = chips.join("");
+
+  const skip = (data.skipped || [])[0];
+  $("inspect-note").innerHTML = skip
+    ? '<div class="banner" title="' + esc(skip.reason) + '"><strong>' + esc(skip.area) + '</strong>：' + esc(skip.reason) + '</div>'
+    : "";
+  $("inspect-body").classList.remove("hidden");
+}
+
+function renderStep2() {
+  const c = ((state.inspect || {}).audit || {}).codex || {};
+  const chain = c.instruction_chain || [];
+  const hasOverride = chain.some((d) => d.scope === "global" && d.file === "AGENTS.override.md" && d.state === "selected");
+  const hasGlobal = chain.some((d) => d.scope === "global" && d.file === "AGENTS.md" && d.state === "selected");
+  if (hasOverride) setBadge("tag-codex-rules", "override 生效 · 保护", "warn");
+  else if (hasGlobal) setBadge("tag-codex-rules", "已有规则 · 保留", "warn");
+  else setBadge("tag-codex-rules", "可写入", "good");
+
+  if (c.custom_route) setBadge("tag-codex-astra", "自定义路由 · 保护", "warn");
+  else if (c.model === "gpt-6.3-astra") setBadge("tag-codex-astra", "已是目标模型", "good");
+  else setBadge("tag-codex-astra", c.model ? ("当前 " + c.model) : "", "");
+
+  const skills = (c.skills || {}).found || 0;
+  const mcp = (c.mcp || {}).configured || 0;
+  $("codex-foot").textContent =
+    "本机检测到 " + skills + " 个 Skills 与 " + mcp + " 个 MCP 服务。自动记忆仅由本人在官方客户端操作，本向导不会删除已有私人规则、MCP 或历史记忆。";
+}
+
+function renderStep3() {
+  const p = ((state.inspect || {}).audit || {}).paseo || {};
+  const paseoSkip = ((state.inspect || {}).skipped || []).find((s) => s.area === "Paseo");
+  setBadge("tag-paseo", paseoSkip ? "当前将跳过" : "保留插件与环境", paseoSkip ? "warn" : "good");
+  $("row-init-paseo").classList.toggle("hidden", !$("chk-paseo").checked || p.config === "存在");
+
+  const roles = (state.inspect || {}).roles || [];
+  $("roles-grid").innerHTML = roles.map((r) => (
+    '<div class="role-cell" title="' + esc(r.notes) + '">' +
+      '<div class="r-name">' + esc(r.name) + '</div>' +
+      '<div class="r-meta"><span>' + esc(r.provider) + '</span><span class="r-mode ' + (r.modeId === "build" ? "build" : "") + '">' + esc(r.modeId) + '</span></div>' +
+    '</div>'
+  )).join("");
+}
+
+async function loadPreview() {
+  $("step4-hdr").classList.remove("hidden");
+  $("preview-loading").classList.remove("hidden");
+  $("step4-error").classList.add("hidden");
+  $("preview-body").classList.add("hidden");
+  $("result-body").classList.add("hidden");
+  state.result = null;
+  try {
+    state.preview = await api("/api/preview", getSelections());
+    renderPreview(state.preview);
+  } catch (err) {
+    $("step4-error").textContent = "生成预览失败：" + err.message;
+    $("step4-error").classList.remove("hidden");
+  } finally {
+    $("preview-loading").classList.add("hidden");
+  }
+}
+
+function renderPreview(data) {
+  const proposed = data.proposed || {};
+  const keys = Object.keys(proposed);
+  const labels = { rules: "Codex 全局规则", toml: "Codex 模型配置", paseo: "Paseo 协作配置" };
+  if (keys.length) {
+    $("preview-group").innerHTML = keys.map((k) => {
+      const item = proposed[k];
+      return '<div class="row"><div>' +
+        '<div class="row-k">' + esc(labels[k] || k) + '</div>' +
+        '<div class="row-d" style="font-family:var(--mono)">' + esc((data.targets || {})[k] || "") + '</div>' +
+      '</div><div class="row-v">' + esc((item.actions || [])[0] || "") + '</div></div>';
+    }).join("");
+    $("btn-next").disabled = BOOT.offline;
+    if (BOOT.offline) $("btn-finish").classList.remove("hidden");
+  } else {
+    $("preview-group").innerHTML = '<div class="row"><span class="st good"><i></i>当前所选项无需写入文件（已就绪或已安全跳过）。</span></div>';
+    $("btn-next").classList.add("hidden");
+    $("btn-finish").classList.remove("hidden");
+  }
+  const skip = (data.skipped || [])[0];
+  $("preview-note").innerHTML = skip
+    ? '<div class="banner" title="' + esc(skip.reason) + '"><strong>跳过 · ' + esc(skip.area) + '</strong>：' + esc(skip.reason) + '</div>'
+    : '<div class="group-foot">所有修改均采用先备份、后原子替换、再回读核验的事务写入，随时可一键恢复。</div>';
+  $("preview-body").classList.remove("hidden");
+}
+
+async function runApply() {
+  if (!state.preview || !state.preview.token) return;
+  $("btn-next").disabled = true;
+  $("btn-back").disabled = true;
+  $("step4-error").classList.add("hidden");
+  try {
+    state.result = await api("/api/apply", Object.assign(getSelections(), { approve: state.preview.token }));
+    renderResult(state.result);
+  } catch (err) {
+    $("step4-error").textContent = "执行失败：" + err.message;
+    $("step4-error").classList.remove("hidden");
+    $("btn-next").disabled = false;
+  } finally {
+    $("btn-back").disabled = false;
+  }
+}
+
+function renderResult(res) {
+  $("step4-hdr").classList.add("hidden");
+  $("preview-body").classList.add("hidden");
+  const ok = res.decision === "applied" || res.decision === "unchanged";
+  const pills = [];
+  if (res.written && res.written.length) pills.push('<span class="chip good"><i></i>已写入 ' + esc(res.written.join(" / ")) + '</span>');
+  if (res.backup_ids && res.backup_ids.length) pills.push('<span class="chip"><i></i>已备份 ' + esc(res.backup_ids.length) + ' 份</span>');
+  if (res.reload) pills.push('<span class="chip good"><i></i>Paseo 已热重载</span>');
+  else if (res.reload_status) pills.push('<span class="chip warn"><i></i>重载待确认</span>');
+  if (res.skipped && res.skipped.length) pills.push('<span class="chip warn"><i></i>跳过 ' + esc(res.skipped.length) + ' 项</span>');
+
+  $("result-body").innerHTML =
+    '<div class="done-circle ' + (ok ? "" : "warn") + '">' + (ok ? "✓" : "!") + '</div>' +
+    '<h1>' + (ok ? "配置已完成" : "配置已完成（含提醒）") + '</h1>' +
+    '<p class="sub" style="margin-top:4px">' + esc(res.decision) + (res.backup_ids && res.backup_ids.length ? ' · 备份 ' + esc(res.backup_ids[res.backup_ids.length - 1]) : '') + '</p>' +
+    '<div class="done-pills">' + pills.join("") + '</div>';
+  $("result-body").classList.remove("hidden");
+  $("btn-next").classList.add("hidden");
+  $("btn-back").classList.add("hidden");
+  $("btn-finish").classList.remove("hidden");
+  if (res.backup_ids && res.backup_ids.length) $("btn-undo").classList.remove("hidden");
+}
+
+async function undoLast() {
+  if (!state.result || !state.result.backup_ids) return;
+  $("btn-undo").disabled = true;
+  try {
+    for (const id of [...state.result.backup_ids].reverse()) await api("/api/rollback", { run_id: id });
+    $("result-body").innerHTML =
+      '<div class="done-circle">↺</div><h1>已撤销本次更改</h1><p class="sub" style="margin-top:4px">所有文件已恢复至修改前快照并完成核验。</p>';
+    $("btn-undo").classList.add("hidden");
+  } catch (err) {
+    $("step4-error").textContent = "撤销失败：" + err.message;
+    $("step4-error").classList.remove("hidden");
+    $("btn-undo").disabled = false;
+  }
+}
+
+async function openBackups() {
+  $("modal-backups").classList.remove("hidden");
+  $("modal-backups-body").innerHTML = '<div class="group"><div class="row"><span class="row-k"><span class="spin"></span>读取本地备份…</span></div></div>';
+  try {
+    const data = await api("/api/backups", {});
+    const items = data.backups || [];
+    if (!items.length) {
+      $("modal-backups-body").innerHTML = '<div class="group"><div class="row"><span class="row-k">暂无本地备份记录</span></div></div>';
+      return;
+    }
+    $("modal-backups-body").innerHTML = '<div class="group">' + items.map((b) => (
+      '<div class="row"><div><div class="row-k" style="font-family:var(--mono);font-size:12px">' + esc(b.run_id) + '</div>' +
+      '<div class="row-d">' + (b.entries || []).map((e) => esc(e.key)).join(" · ") + '</div></div>' +
+      '<button type="button" class="btn btn-danger btn-rb" data-run="' + esc(b.run_id) + '">恢复</button></div>'
+    )).join("") + '</div>';
+    document.querySelectorAll(".btn-rb").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        try {
+          const r = await api("/api/rollback", { run_id: btn.dataset.run });
+          btn.textContent = r.decision === "rolled_back" ? "已恢复" : "无变化";
+        } catch (err) {
+          $("modal-backups-body").insertAdjacentHTML("afterbegin", '<div class="banner bad" style="margin:0 0 10px">' + esc(err.message) + '</div>');
+          btn.disabled = false;
+        }
+      });
+    });
+  } catch (err) {
+    $("modal-backups-body").innerHTML = '<div class="banner bad">' + esc(err.message) + '</div>';
+  }
+}
+
+async function shutdownAndExit() {
+  if (state.closed) return;
+  state.closed = true;
+  try { await api("/api/shutdown", {}); } catch (_) {}
+  for (let i = 1; i <= 4; i++) $("step-" + i).classList.add("hidden");
+  $("footer").classList.add("hidden");
+  $("step-closed").classList.remove("hidden");
+  window.close();
+}
+
+if (BOOT.offline) $("offline-tag").classList.remove("hidden");
+$("chk-codex").addEventListener("change", (e) => $("codex-sub").classList.toggle("hidden", !e.target.checked));
+$("chk-paseo").addEventListener("change", (e) => {
+  const exists = (((state.inspect || {}).audit || {}).paseo || {}).config === "存在";
+  $("row-init-paseo").classList.toggle("hidden", !e.target.checked || exists);
+});
+$("btn-left").addEventListener("click", runInspect);
+$("btn-back").addEventListener("click", () => { if (state.step > 1) setStep(state.step - 1); });
+$("btn-next").addEventListener("click", () => { if (state.step < 4) setStep(state.step + 1); else runApply(); });
+$("btn-undo").addEventListener("click", undoLast);
+$("btn-finish").addEventListener("click", shutdownAndExit);
+$("btn-exit-side").addEventListener("click", shutdownAndExit);
+$("btn-backups").addEventListener("click", openBackups);
+$("btn-close-modal").addEventListener("click", () => $("modal-backups").classList.add("hidden"));
+$("modal-backups").addEventListener("click", (e) => { if (e.target === $("modal-backups")) $("modal-backups").classList.add("hidden"); });
+
+setInterval(() => { if (!state.closed) api("/api/heartbeat", {}).catch(() => {}); }, 3000);
+window.addEventListener("pagehide", () => {
+  if (!state.closed && navigator.sendBeacon) {
+    state.closed = true;
+    navigator.sendBeacon("/api/shutdown?token=" + encodeURIComponent(BOOT.token), "{}");
+  }
+});
+
+syncUI();
+runInspect();
+</script>
+</body>
+</html>

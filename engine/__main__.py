@@ -3,12 +3,12 @@ import argparse
 import json
 import sys
 
-from . import plan, probe, storage
+from . import plan, probe, storage, wizard
 
 
 def parser():
     p = argparse.ArgumentParser(prog="Paseo Easy", description="本机检查、Codex 全面重制与 Paseo 协作配置")
-    p.add_argument("--mode", choices=["check","plan","guided","auto","rollback"], default="check")
+    p.add_argument("--mode", choices=["wizard","check","plan","guided","auto","rollback"], default="check")
     p.add_argument("--scope", choices=["all","codex","paseo"], default="all")
     p.add_argument("--paseo-home", help="本机 Paseo home 绝对路径")
     p.add_argument("--project", help="可选，仅读取项目规则和设置")
@@ -21,6 +21,7 @@ def parser():
     p.add_argument("--json", action="store_true", dest="as_json")
     p.add_argument("--run-id", help="回滚的备份编号")
     p.add_argument("--approve", help="绑定到当前计划的预览标识，供非交互 guided 使用")
+    p.add_argument("--no-browser", action="store_true", help="启动向导服务但不自动弹出窗口")
     return p
 
 
@@ -93,63 +94,32 @@ def execute(args):
         report["decision"]="unchanged"
         return report,3 if draft.skipped else 0
     if args.mode == "guided" and not args.approve:
-        if args.as_json or not sys.stdin.isatty():
+        if args.as_json or not sys.stdin or not sys.stdin.isatty():
             raise storage.Blocked("非交互 guided 需提供准确的 --approve 预览标识")
         elif input("仅应用以上预览？输入 APPLY 确认，其他输入取消  ").strip() != "APPLY":
             report["decision"]="cancelled"
             return report,0
 
-    stages=[]
-    if args.scope != "paseo":
-        stages.append(("Codex",["rules","toml"]))
-    if args.scope != "codex":
-        stages.append(("Paseo",["paseo"]))
-    for name,keys in stages:
-        if not any(key in draft.changes for key in keys):
-            continue
-        # Codex changes complete before Paseo receives the complete replacement.
-        try:
-            backup=plan.commit(draft,cli,keys)
-            if backup:
-                report["backup_ids"].append(backup)
-                report["written"].extend(key for key in keys if key in draft.changes)
-            if "paseo" in keys and backup:
-                try:
-                    status=probe.reload_local(cli,draft.targets["paseo"].parent)
-                    report["reload"]=status
-                    if status["restartRequiredPaths"] or status["overrideControlledPaths"]:
-                        report["manual"].append("存在待重启或受外部覆盖的 Paseo 设置，未自动重启。")
-                        report["decision"]="applied_with_manual_restart"
-                        break
-                except (storage.Blocked,OSError,ValueError,TypeError) as error:
-                    report["reload_status"]=plan.reason(error)
-                    report["decision"]="saved_reload_unverified"
-                    break
-        except (storage.Blocked,OSError,ValueError,TypeError) as error:
-            draft.skip(name,plan.reason(error))
-            # The other module is independent, so its confirmed safe work can proceed.
-            continue
-    if report["decision"] == "preview":
-        report["decision"]="applied" if report["written"] else "unchanged"
+    plan.apply_plan(draft, cli, args.scope, report)
     report["token"]=draft.token() if draft.changes else report["token"]
-    if report["skipped"] and report["decision"]=="applied":
-        report["decision"]="applied_with_skips"
     attention = bool(report["skipped"] or report.get("reload_status")
                      or report["decision"] == "applied_with_manual_restart")
     return report,3 if attention else 0
 
 
 def main(argv=None):
-    args=parser().parse_args(argv)
+    raw_argv = sys.argv[1:] if argv is None else list(argv)
+    if getattr(sys, "frozen", False) and not raw_argv:
+        raw_argv = ["--mode", "wizard"]
+    args=parser().parse_args(raw_argv)
+    if args.mode == "wizard":
+        return wizard.launch(args)
     try:
         report,code=execute(args)
     except (storage.Blocked,OSError,ValueError,KeyError,TypeError,EOFError,RecursionError) as error:
         report,code=dict(decision="blocked",error=plan.reason(error)),2
     try:
-        location=plan.state_dir()/"reports"/(storage.stamp()+".json")
-        storage.local(location.parent).mkdir(exist_ok=True,parents=True)
-        with location.open("xb") as out:
-            out.write(storage.encoded(report))
+        location=plan.save_report(report)
         if not args.as_json:
             print("本地报告",location)
     except (OSError,storage.Blocked):

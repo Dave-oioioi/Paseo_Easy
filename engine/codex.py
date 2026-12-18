@@ -246,7 +246,10 @@ def build(plan, args, info, root):
         plan.skip("Codex 登录", "请通过官方客户端登录，跳过模型切换")
     current = read(plan.targets["rules"])
     template = (root / "codex/AGENTS.template.md").read_text(encoding="utf8").encode()
-    if any(d["scope"] == "global" and d["file"] == OVERRIDE and d["state"] == "selected" for d in docs):
+    apply_rules = getattr(args, "apply_rules", True)
+    if not apply_rules and not args.rules:
+        pass
+    elif any(d["scope"] == "global" and d["file"] == OVERRIDE and d["state"] == "selected" for d in docs):
         plan.skip("AGENTS.md", "全局 override 生效，需先人工整合")
     elif args.rules:
         candidate = read(Path(args.rules).absolute())

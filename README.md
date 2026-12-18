@@ -8,16 +8,27 @@
 
 **你选总控，按任务选模型。八个角色覆盖问答、研究、办公与编程。**
 
-[快速上手](#快速上手) · [派工演示](#派工演示) · [八个角色](#八个角色) · [版本对比](#版本对比) · [部署与回滚](./Paseo-Easy-部署与配置.md)
+[快速上手](#快速上手) · [派工演示](#派工演示) · [八个角色](#八个角色) · [推荐插件](#推荐插件) · [版本对比](#版本对比) · [部署与回滚](./Paseo-Easy-部署与配置.md)
 
 </div>
 
 Paseo Easy 先检查 Windows 上的 CLI、模型目录和客户端配置，再按需重整 Codex，配置 Paseo。你可以单独运行任一模块。现有 Paseo 配置只重建全局提示和角色，插件、连接、工具开关及其他环境值留在本机。
 
 > [!TIP]
-> **完整交互演示**　下载项目后用浏览器打开 [docs/index.html](./docs/index.html)，可切换三版提示词、展开角色及模拟派工。页面可离线使用，不读取本机配置，也不会启动 Agent。
+> **完整交互演示与插件手册**　下载项目后用浏览器打开 [docs/index.html](./docs/index.html)（切换三版提示词、展开角色与模拟派工），或打开 [docs/plugins.html](./docs/plugins.html) 查看 5 款已装常用插件的完整汉化介绍、搭配建议与 Windows 代理排错。页面均支持离线使用，不读取本机配置，也不会启动 Agent。
 
 ## 快速上手
+
+### 方式一：免安装引导向导（推荐，点开即设、设完即退）
+
+下载解压后直接双击 **`Paseo-Easy-Wizard.cmd`**（或由开发者通过 `scripts\build_exe.ps1` 构建的单文件 **`Paseo-Easy.exe`**，无需本机安装 Python）：
+
+1. **PC 环境检测**：自动检查 CLI、登录状态、Paseo 本地服务与现有配置。
+2. **Codex 重置选择**：自由勾选是否写入默认 `AGENTS.md`、是否迁移模型，或跳过 Codex。
+3. **Paseo 配置选择**：预览八个角色与非受管字段保留说明，选择执行或跳过。
+4. **预览执行与退出**：自动备份并核验写入结果，支持一键撤销，点击「完成并退出」后进程立即结束，不常驻后台。
+
+### 方式二：命令行模式
 
 安装 **Python 3.11+**，先打开 Paseo 桌面版并完成各客户端登录。解压项目后，在项目根目录打开 PowerShell。
 
@@ -29,11 +40,13 @@ Paseo Easy 先检查 Windows 上的 CLI、模型目录和客户端配置，再�
 
 | 目标 | 命令 | 行为 |
 | --- | --- | --- |
+| 启动图形向导 | `.\Paseo-Easy-Wizard.cmd` | 弹出四步本地向导窗口，完成设置后自动退出 |
 | 检查本机 | `.\Paseo-Easy.cmd` | 检查文件、服务和模型目录 |
 | 引导部署 | `.\Paseo-Easy.cmd --mode guided --astra` | 输入 APPLY 后先处理 Codex，再写入 Paseo |
 | 只配置 Paseo | `.\Paseo-Easy.cmd --mode guided --scope paseo` | 保留本机环境设置，生成完整文件后一次替换 |
 | 只重整 Codex | `.\Paseo-Easy.cmd --mode guided --scope codex --astra` | 检查规则与兼容的默认模型设置 |
 | 无人值守 | `.\Paseo-Easy-Auto.cmd` | **启动即写入**，含适用的 Codex 默认模型迁移 |
+| 打包单文件 exe | `.\scripts\build_exe.ps1` | 运行单测后使用 PyInstaller 生成 `dist\Paseo-Easy.exe` |
 
 <details>
 <summary><strong>已有私人规则或大量旧配置？展开查看处理方式</strong></summary>
@@ -149,6 +162,20 @@ Codex 将保留已有私人规则、登录状态和自动记忆。可将 [Codex 
 
 </details>
 
+## 推荐插件
+
+Paseo Easy 重建配置时会自动保留本机 `pluginsEnabled` 与已装插件。以下 5 款常用插件的完整中文用法、斜杠命令、冲突取舍与 Windows 代理排错已整理至离线页 [docs/plugins.html](./docs/plugins.html)：
+
+| 插件 | 分类 | 一句话定位 | 安装来源 |
+| --- | --- | --- | --- |
+| **Better Paseo** | 看板 + 时间线 | 全主机 Agent 任务泳道看板 + 三档工作过程折叠 + 多端自适应高性能时间线 | `roundreddot/better-paseo` |
+| **Beautiful Chat** | 时间线美化 | 主题化语法高亮工具卡片、图片直显、清晰 Diff 与磨砂玻璃气泡样式 | `aborakati/beautiful-chat` |
+| **侧聊 (Side Chat)** | 旁路对话 | `/btw` 提问、`/side` 干活、`/fork` 克隆平行探索，绝不污染主会话 | `moyf/sidechat` |
+| **机器人 (Bots)** | 个人助手编排 | 独立后台工作区的常驻机器人，含记忆、例行任务、团队、MCP 与外部应用 | `oliexe/bots` |
+| **Generative UI** | 内联交互 UI | 88 个组件在聊天内实时渲染图表、流程图、地图、计划与表单，本地交互零额外调用 | `anh-chu/genui` |
+
+> **搭配提示**：`Better Paseo` 衍生自 `Beautiful Chat`，两者均重绘时间线，日常建议在「设置 → 插件」中二选一开启；其余三款完全互补。
+
 ## 版本对比
 
 | 项目 | 初版 | 2.1 | 2.2 |
@@ -183,6 +210,6 @@ Codex 将保留已有私人规则、登录状态和自动记忆。可将 [Codex 
 > [!IMPORTANT]
 > 六个角色沿用 `full-access`，日常助手和打杂使用 `build`。首次部署前核对模式。派工确认、跨任务范围及高风险操作审批依赖 Agent 遵守规则，实际权限由客户端执行。弹窗和跨 Provider 调度还取决于对应工具是否可用。
 
-[配置模板](./paseo/managed.json) · [Codex 三条约定](./codex/AGENTS.template.md) · [版本迁移与验收](./Paseo-Easy-部署与配置.md#验收与比较)
+[配置模板](./paseo/managed.json) · [插件汉化指南](./docs/plugins.html) · [Codex 三条约定](./codex/AGENTS.template.md) · [版本迁移与验收](./Paseo-Easy-部署与配置.md#验收与比较)
 
 <div align="center"><sub>Paseo Easy · v2.2 · Windows First</sub></div>

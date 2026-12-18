@@ -120,7 +120,13 @@ def inspect(only, home, offline):
             and not re.search(r"not (?:logged in|authenticated)", out, re.I) else "需核实登录")
     if "opencode" in binaries:
         out = invoke(binaries["opencode"], "auth", "list")
-        auth["opencode"] = "发现 DeepSeek 记录" if "deepseek" in (out or "").lower() else "需核实登录"
+        text = (out or "").strip()
+        if "deepseek" in text.lower():
+            auth["opencode"] = "发现 DeepSeek 记录"
+        elif text and not re.search(r"no (?:credentials|auth|providers|accounts)|not logged in|empty|none", text, re.I):
+            auth["opencode"] = "已配置，未验证推理"
+        else:
+            auth["opencode"] = "需核实登录"
     if "agy" in binaries:
         out = invoke(binaries["agy"], "models")
         auth["antigravity"] = "模型目录可见" if "gemini-" in (out or "") else "需核实登录"
