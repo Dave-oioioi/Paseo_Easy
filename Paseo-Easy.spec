@@ -1,7 +1,9 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec for single-file portable Paseo-Easy.exe."""
+"""PyInstaller spec for the Windows executable and macOS app."""
+import sys
 from PyInstaller.utils.hooks import collect_all
 
+mac = sys.platform == 'darwin'
 block_cipher = None
 
 extra_datas = [
@@ -15,7 +17,7 @@ extra_datas = [
 extra_binaries = []
 extra_hidden = []
 
-for pkg in ('webview', 'clr_loader', 'pythonnet'):
+for pkg in (() if mac else ('webview', 'clr_loader', 'pythonnet')):
     try:
         d, b, h = collect_all(pkg)
         extra_datas += d
@@ -33,7 +35,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=['tkinter', 'unittest', 'pydoc'],
+    excludes=['tkinter', 'unittest', 'pydoc'] + (['webview'] if mac else []),
     noarchive=False,
 )
 
@@ -42,19 +44,24 @@ pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
+    [] if mac else a.binaries,
+    [] if mac else a.datas,
     [],
+    exclude_binaries=mac,
     name='Paseo-Easy',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
     console=False,
-    icon='assets/icon.ico',
+    icon=None if mac else 'assets/icon.ico',
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
 )
+
+if mac:
+    dist = COLLECT(exe, a.binaries, a.datas, name='Paseo-Easy', strip=False, upx=False)
+    app = BUNDLE(dist, name='Paseo-Easy.app', bundle_identifier='com.paseoeasy.wizard')

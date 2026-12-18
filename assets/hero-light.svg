@@ -59,7 +59,7 @@
       <text x="332" y="250" text-anchor="middle" fill="#047857">2 Modes</text>
 
       <rect x="388" y="232" width="142" height="28" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
-      <text x="459" y="250" text-anchor="middle" fill="#475569">Windows First</text>
+      <text x="459" y="250" text-anchor="middle" fill="#475569">Windows / macOS</text>
     </g>
 
     <!-- Right-side Agent Constellation -->

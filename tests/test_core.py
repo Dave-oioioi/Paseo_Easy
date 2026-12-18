@@ -3,6 +3,7 @@ import copy
 import io
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -43,7 +44,7 @@ class Isolated(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.base=Path(self.temp.name)
+        self.base=Path(self.temp.name).resolve()
         self.ch=self.base/"codex"; self.ch.mkdir()
         self.ph=self.base/"paseo"; self.ph.mkdir()
         self.user=self.base/"user"; self.user.mkdir()
@@ -244,7 +245,7 @@ class Isolated(unittest.TestCase):
 
     def test_offline_entry_uses_only_temporary_homes(self):
         self.seed()
-        env=dict(os.environ,PYTHONUTF8="1",USERPROFILE=str(self.user))
+        env=dict(os.environ,PYTHONUTF8="1",USERPROFILE=str(self.user),HOME=str(self.user))
         run=subprocess.run([sys.executable,"-B","-m","engine","--offline","--json"],
                            cwd=ROOT,env=env,capture_output=True)
         self.assertEqual(run.returncode,0,run.stderr.decode())
@@ -328,14 +329,76 @@ class Isolated(unittest.TestCase):
         self.assertNotIn("toml",report["written"])
         self.assertIn("paseo",report["written"])
 
-    @unittest.skipUnless(os.name=="nt","Windows automated entry")
+    @patch.object(sys, "platform", "darwin")
+    def test_macos_defaults_and_report(self):
+        os.environ.pop("CODEX_HOME")
+        os.environ.pop("PASEO_HOME")
+        paths = plan.targets(parser().parse_args([]))
+        self.assertEqual(paths["toml"], self.user / ".codex/config.toml")
+        self.assertEqual(paths["paseo"], self.user / ".paseo/config.json")
+        env, cli = probe.inspect("all", None, True)
+        self.assertIsNone(cli)
+        self.assertEqual(env["os"], "macOS")
+        report = plan.save_report(env)
+        self.assertEqual(report.parent, self.user / "Library/Application Support/PaseoEasy/reports")
+        self.assertEqual(json.loads(report.read_bytes()), env)
+
+    @patch.object(sys, "platform", "darwin")
+    def test_macos_skips_git_stub_without_developer_tools(self):
+        with patch("engine.probe.search_path", return_value=["/usr/bin"]), \
+             patch("engine.probe.shutil.which", return_value="/usr/bin/git"), \
+             patch("engine.probe.invoke", return_value=None) as invoke:
+            self.assertEqual(list(probe.candidates("git")), [])
+            invoke.assert_called_once_with("/usr/bin/xcode-select", "-p")
+
+    @patch.object(sys, "platform", "darwin")
+    def test_macos_cli_search_and_child_path(self):
+        binary = self.base / "custom bin"
+        bundled = self.user / "Applications/Paseo.app/Contents/Resources/bin/paseo"
+        bundled.parent.mkdir(parents=True)
+        bundled.touch()
+        with patch.dict(os.environ, PATH=os.pathsep.join([".", str(Path.cwd()), str(binary)])), \
+             patch("engine.probe.shutil.which", return_value=None), \
+             patch("engine.probe.os.access", side_effect=lambda p, mode: p == bundled), \
+             patch("engine.probe.subprocess.run", return_value=subprocess.CompletedProcess([], 0, b"ok")) as run:
+            self.assertEqual(list(probe.candidates("paseo")), [str(bundled)])
+            self.assertEqual(probe.invoke(str(bundled), "--version"), "ok")
+            paths = run.call_args.kwargs["env"]["PATH"].split(os.pathsep)
+            self.assertEqual(paths[0], str(binary))
+            self.assertNotIn(str(Path.cwd()), paths)
+            self.assertNotIn(".", paths)
+            for p in (str(self.user / ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin"):
+                self.assertIn(p, paths)
+
+    @unittest.skipUnless(os.name=="posix","POSIX file modes")
+    def test_posix_private_backup_and_restore(self):
+        self.seed()
+        target = self.ch / "config.toml"
+        original = target.read_bytes()
+        target.chmod(0o640)
+        report, rc = self.cli(["--mode","auto","--scope","codex"])
+        self.assertEqual(rc, 0)
+        run = report["backup_ids"][0]
+        self.assertEqual((plan.state_dir()/"backups"/run).stat().st_mode & 0o777, 0o700)
+        self.assertEqual(target.stat().st_mode & 0o777, 0o640)
+        self.assertEqual((self.ch/"AGENTS.md").stat().st_mode & 0o777, 0o600)
+        self.cli(["--mode","rollback","--run-id",run])
+        self.assertEqual(target.read_bytes(), original)
+        self.assertEqual(target.stat().st_mode & 0o777, 0o640)
+
     def test_auto_launcher_with_simulated_cli(self):
         self.seed()
         binary=self.base/"fake cli"
         binary.mkdir()
         for name in ["codex","opencode","agy","paseo","git","node","npm"]:
-            (binary/(name+".cmd")).write_bytes(('@echo off\r\n"'+sys.executable+
-                '" -B "'+str(binary/"fixture.py")+'" '+name+' %*\r\n').encode())
+            if os.name == "nt":
+                (binary/(name+".cmd")).write_bytes(('@echo off\r\n"'+sys.executable+
+                    '" -B "'+str(binary/"fixture.py")+'" '+name+' %*\r\n').encode())
+            else:
+                script = binary / name
+                cmd = shlex.join([sys.executable, "-B", str(binary/"fixture.py"), name])
+                script.write_text('#!/bin/sh\nexec ' + cmd + ' "$@"\n', encoding="utf8")
+                script.chmod(0o700)
         cases={" ".join([k,"--version"]):v for k,v in info(self.ph)["tools"].items()}
         cases.update({"codex login status":"Logged in","agy models":"gemini-4-neon",
             "opencode auth list":"deepseek","paseo daemon status --json":dict(
@@ -349,12 +412,19 @@ class Isolated(unittest.TestCase):
         (binary/"fixture.py").write_text("import sys,json\ncases="+repr(cases)+
             "\nv=cases.get(' '.join(sys.argv[1:]),'1.2.3')\nprint(v if isinstance(v,str) else json.dumps(v))\n",
             encoding="utf8")
-        system=Path(os.environ["SystemRoot"])
-        env=dict(os.environ,USERPROFILE=str(self.user),ProgramFiles=str(self.base),
-                 PATH=os.pathsep.join(map(str,[binary,Path(sys.executable).parent,system/"System32",system])))
-        env["ProgramFiles(x86)"]=str(self.base)
-        result=subprocess.run([str(system/"System32/cmd.exe"),"/d","/c",str(ROOT/"Paseo-Easy.cmd"),"--mode","auto"],
-                              cwd=ROOT,env=env,capture_output=True,timeout=45)
+        env=dict(os.environ,USERPROFILE=str(self.user),HOME=str(self.user))
+        paths = [binary, Path(sys.executable).parent]
+        if os.name == "nt":
+            system=Path(os.environ["SystemRoot"])
+            paths.extend([system/"System32",system])
+            env["ProgramFiles(x86)"]=env["ProgramFiles"]=str(self.base)
+            launcher=[str(system/"System32/cmd.exe"),"/d","/c",str(ROOT/"Paseo-Easy.cmd")]
+        else:
+            paths.extend(["/usr/bin","/bin"])
+            launcher=["/bin/sh",str(ROOT/"Paseo-Easy.command")]
+        env["PATH"]=os.pathsep.join(map(str,paths))
+        result=subprocess.run([*launcher,"--mode","auto","--paseo-home",str(self.ph)],
+                              cwd=self.base,env=env,capture_output=True,timeout=45)
         self.assertEqual(result.returncode,0,(result.stdout.decode(errors="replace"),result.stderr))
         self.assertEqual(len(json.loads((self.ph/"config.json").read_bytes())["daemon"]["agentProfiles"]),8)
         self.assertEqual(codex.toml((self.ch/"config.toml").read_bytes())["model"],codex.ASTRA)

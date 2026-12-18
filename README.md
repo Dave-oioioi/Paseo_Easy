@@ -6,23 +6,39 @@
   <img alt="Paseo Easy" src="./assets/hero-dark.svg" width="100%" />
 </picture>
 
-**免安装单文件引导向导，一键完成 Codex 与 Paseo 多 Agent 协作配置。**
+**在 Windows 和 macOS 上配置 Codex 与 Paseo 多 Agent 协作。**
 
 [下载安装](#快速上手) · [五步向导](#五步向导) · [八个角色](#八个角色) · [推荐插件与语音](#推荐插件与本地语音) · [部署与回滚](./Paseo-Easy-部署与配置.md)
 
 </div>
 
-Paseo Easy 是面向 Windows 的安全配置向导与部署工具。它先只读检测本机 CLI、登录状态、Paseo 本地服务与可用 Agent 目录，再按需完成 Codex 规则与默认模型配置、Paseo 八角色协作规则、推荐插件、Better Paseo 翻译与本地语音设置。
+Paseo Easy 先只读检测本机 CLI、登录状态、Paseo 本地服务与可用 Agent 目录，再按需完成 Codex 规则与默认模型配置、Paseo 八角色协作规则、推荐插件、Better Paseo 翻译与本地语音设置。
 
-所有写入均遵循 **预览绑定 → 私有 ACL 备份 → 原子替换 → 回读校验 → 一键回滚** 机制，保护已有私人规则、非受管插件/连接与自定义路由，不采集任何密钥或历史记录。
+配置文件写入支持 **预览绑定 → 私有备份 → 原子替换 → 回读校验 → 一键回滚**，保护已有私人规则、非受管插件/连接与自定义路由，不采集任何密钥或历史记录。
 
 ## 快速上手
 
-### 方式一：下载单文件免安装版（推荐）
+### macOS · 下载免安装版
+
+从 [GitHub Releases](https://github.com/Dave-oioioi/Paseo_Easy/releases) 下载 **`Paseo-Easy-macOS.zip`**，解压后双击 **`Paseo-Easy.app`**，向导会在默认浏览器中打开。内置 Apple Silicon 和 Intel 运行环境，无需安装 Python 或拖入「应用程序」。目标系统为 macOS 11 及以上，尚未完成 Mac 真机验证和 Apple 公证，首次运行可能被系统拦截。
+
+关闭向导后可直接删除应用。已应用的配置、插件、备份和报告会保留。浏览器与外部 CLI 可能自行记录历史或缓存。
+
+### macOS · 从源码运行（Python 3.11+）
+
+下载或克隆仓库，在终端进入项目根目录，运行以下命令打开默认浏览器中的五步向导。使用期间保持终端打开，完成后本地服务自动退出。
+
+```sh
+sh ./Paseo-Easy.command
+```
+
+仅检查文件可运行 `sh ./Paseo-Easy.command --offline --json`。下表中的 Windows 命令行示例可将 `.\Paseo-Easy.cmd` 换为 `sh ./Paseo-Easy.command` 并显式指定 `--mode`。本地构建 `.app` 和回滚方法见[部署指南](./Paseo-Easy-部署与配置.md)。
+
+### Windows · 下载单文件免安装版
 
 前往 [GitHub Releases](https://github.com/Dave-oioioi/Paseo_Easy/releases) 下载 **`Paseo-Easy.exe`**，无需安装 Python，双击即开、设完即退，不留常驻进程。
 
-### 方式二：从源码运行（Python 3.11+）
+### Windows · 从源码运行（Python 3.11+）
 
 下载或克隆本仓库后，直接双击 **`Paseo-Easy-Wizard.cmd`** 启动图形向导，或在 PowerShell 中运行命令行模式：
 
@@ -78,4 +94,4 @@ Paseo Easy 是面向 Windows 的安全配置向导与部署工具。它先只读
 
 本项目基于 [MIT License](./LICENSE) 开源发布。
 
-<div align="center"><sub>Paseo Easy · v1.0.0 · Windows First · MIT License</sub></div>
+<div align="center"><sub>Paseo Easy · v1.0.0 · Windows / macOS · MIT License</sub></div>

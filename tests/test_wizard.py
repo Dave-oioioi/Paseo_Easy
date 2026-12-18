@@ -18,7 +18,7 @@ class WizardFlowTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.base = Path(self.temp.name)
+        self.base = Path(self.temp.name).resolve()
         self.ch = self.base / "codex"
         self.ch.mkdir()
         self.ph = self.base / "paseo"
@@ -174,6 +174,29 @@ class WizardFlowTests(unittest.TestCase):
     def test_resource_root_respects_pyinstaller_meipass(self):
         with patch.object(sys, "_MEIPASS", str(self.base), create=True):
             self.assertEqual(plan.resource_root(), self.base)
+
+    @patch.object(sys, "platform", "darwin")
+    def test_macos_noop_leaves_no_state(self):
+        with patch("engine.plan.probe.inspect", return_value=(info(self.ph), "fake-cli")):
+            wizard.handle_inspect({})
+            options = dict(codex_enabled=True, codex_rules=False, codex_astra=False,
+                           paseo_enabled=False)
+            wizard.handle_preview(options)
+            self.assertEqual(wizard.handle_apply(options)["decision"], "unchanged")
+        self.assertFalse(plan.state_dir().exists())
+
+    @patch.object(sys, "platform", "darwin")
+    def test_macos_bundle_and_browser(self):
+        contents = self.base / "Paseo-Easy.app/Contents"
+        with patch.object(sys, "_MEIPASS", str(contents / "Frameworks"), create=True):
+            self.assertEqual(plan.resource_root(), contents / "Resources")
+        srv = wizard.WizardServer(offline=True, idle_timeout=0, startup_timeout=0.1)
+        with patch("engine.wizard._has_pywebview") as detect, \
+             patch("engine.wizard._find_edge", return_value=None), \
+             patch("engine.wizard.webbrowser.open") as browser, patch.object(sys, "stdout", None):
+            self.assertEqual(srv.run(), 0)
+        detect.assert_not_called()
+        browser.assert_called_once_with(srv.url)
 
     def test_preview_reuses_inspect_probe_cache(self):
         srv, _ = self._start_server()

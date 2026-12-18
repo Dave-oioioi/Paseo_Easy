@@ -63,7 +63,7 @@
       <text x="332" y="250" text-anchor="middle" fill="#34D399">2 Modes</text>
 
       <rect x="388" y="232" width="142" height="28" rx="8" fill="#0F172A" fill-opacity="0.85" stroke="#1E293B" stroke-width="1"/>
-      <text x="459" y="250" text-anchor="middle" fill="#CBD5E1">Windows First</text>
+      <text x="459" y="250" text-anchor="middle" fill="#CBD5E1">Windows / macOS</text>
     </g>
 
     <!-- Right-side Agent Constellation (1 hub + 7 satellite roles matching exact profile colors) -->

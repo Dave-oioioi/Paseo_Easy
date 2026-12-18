@@ -5,6 +5,7 @@ import platform
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from .storage import Blocked, parse
@@ -13,17 +14,33 @@ PROVIDERS = ("antigravity", "codex", "opencode")
 CLI = dict(antigravity="agy", codex="codex", opencode="opencode")
 
 
+def search_path():
+    # Finder starts apps without the user's shell PATH. Include Node for env shebangs.
+    paths = [p for p in os.get_exec_path() if os.path.isabs(p)]
+    if sys.platform == "darwin":
+        paths.extend([str(Path.home() / ".local/bin"), "/opt/homebrew/bin",
+                      "/usr/local/bin", str(Path.home() / ".opencode/bin")])
+    cwd = Path.cwd()
+    return [p for p in dict.fromkeys(paths) if Path(p) != cwd]
+
+
 def candidates(name):
     # Skip the current directory even when Windows prepends it to PATH.
     paths = []
-    for folder in os.get_exec_path():
-        if not os.path.isabs(folder) or Path(folder) == Path.cwd():
-            continue
+    for folder in search_path():
         found = shutil.which(str(Path(folder) / name))
+        # Apple's Git stub may prompt a clean Mac to install developer tools.
+        if sys.platform == "darwin" and found == "/usr/bin/git" and not invoke("/usr/bin/xcode-select", "-p"):
+            continue
         if found:
             paths.append(found)
             break
-    if name == "paseo":
+    if name == "paseo" and sys.platform == "darwin":
+        for base in (Path("/Applications"), Path.home() / "Applications"):
+            bundled = base / "Paseo.app/Contents/Resources/bin/paseo"
+            if os.access(bundled, os.X_OK) and str(bundled) not in paths:
+                paths.append(str(bundled))
+    elif name == "paseo" and os.name == "nt":
         for base in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
             if os.environ.get(base):
                 root = Path(os.environ[base])
@@ -38,6 +55,8 @@ def candidates(name):
 def invoke(cmd, *args, home=None, timeout=12):
     # All arguments are internal constants or bundled plugin IDs. Home travels via env.
     env = dict(os.environ, NO_COLOR="1", CI="1")
+    if sys.platform == "darwin":
+        env["PATH"] = os.pathsep.join(search_path())
     if home is not None:
         env["PASEO_HOME"] = str(home)
         env.pop("PASEO_HOST", None)
@@ -89,7 +108,7 @@ def same_local(status, home):
 
 
 def inspect(only, home, offline):
-    result = {"os": platform.system(), "arch": platform.machine(),
+    result = {"os": "macOS" if sys.platform == "darwin" else platform.system(), "arch": platform.machine(),
               "python": platform.python_version(), "offline": offline,
               "tools": {}, "auth": {}, "providers": {}, "plugins": {}}
     if offline:

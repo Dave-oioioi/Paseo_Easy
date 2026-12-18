@@ -222,7 +222,7 @@ def handle_apply(payload, default_offline=False, cached_probe=None):
     }
     if not draft.changes:
         report["decision"] = "unchanged"
-        report["report_path"] = _save_report(report)
+        report["report_path"] = None if sys.platform == "darwin" else _save_report(report)
         report["backups"] = plan.list_backups()
         report["ok"] = True
         return report
@@ -618,7 +618,7 @@ class WizardServer:
         return 0
 
     def run(self, *, open_browser=True):
-        if open_browser and _has_pywebview():
+        if open_browser and sys.platform != "darwin" and _has_pywebview():
             try:
                 return self._run_pywebview()
             except Exception:

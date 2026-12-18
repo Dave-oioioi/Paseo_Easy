@@ -2,19 +2,46 @@
 
 [返回项目首页](./README.md) · [Paseo 配置源](./paseo/managed.json)
 
-> v1.0.0 提供免安装五步无边框图形向导（`Paseo-Easy.exe` 或 `.\Paseo-Easy-Wizard.cmd`）与完整命令行模式。除保留原有环境值与八个受管角色提示外，支持按需开启本机已就绪的其他 Agent、4 款推荐插件、Better Paseo 翻译与本地语音，并支持为单个角色指定入口 Agent、权限模式、模型与思考强度；后续升级提示词时自动保留用户自选偏好。
+> Windows 和 macOS 共用五步向导和命令行模式。可按需开启本机已就绪的其他 Agent、4 款推荐插件、Better Paseo 翻译与本地语音，并支持为单个角色指定入口 Agent、权限模式、模型与思考强度。后续升级提示词时自动保留用户自选偏好。
 
 ## 首次运行
 
-整包解压到本地普通目录，使用自己的 Windows 账户在该目录打开 PowerShell。准备 Python 3.11 或更高版本，脚本仅依赖标准库。先运行一次检查。
+整包解压到本地普通目录，使用自己的账户打开终端并进入该目录。源码运行需要 Python 3.11 或更高版本，仅依赖标准库。
+
+### macOS
+
+免安装版使用 `Paseo-Easy-macOS.zip`，解压后双击 `Paseo-Easy.app`。无需安装 Python，向导使用默认浏览器。该包未做 Developer ID 签名或 Apple 公证，尚未经过 Mac 真机验证。若系统阻止启动，请先核对下载来源与发布页 SHA256。不要关闭系统安全防护。
+
+向导不添加启动项。仅检查、预览或无变更退出时不会创建 Paseo Easy 报告或备份。应用配置后，备份与报告保存在下表所列目录。删除应用不会撤销配置或移除已安装的插件。系统、浏览器与第三方 CLI 可能自行生成记录。
+
+#### 从源码运行
+
+先用 `python3 --version` 核对版本。以下命令按需选择，第一条跳过外部 CLI，只检查文件并保存脱敏报告。
+
+```sh
+sh ./Paseo-Easy.command --offline --json
+sh ./Paseo-Easy.command --mode check
+sh ./Paseo-Easy.command --mode plan --astra
+sh ./Paseo-Easy.command
+```
+
+无参数时在默认浏览器打开向导。保持终端打开，点击「完成」或关闭标签页即可退出服务。终端显示的本地地址含一次性令牌，请勿分享。命令行模式与 Windows 使用相同参数，例如 `sh ./Paseo-Easy.command --mode guided --scope paseo`。
+
+Finder 启动时可能缺少终端环境变量。程序优先检查 PATH，并补查 `~/.local/bin`、`/opt/homebrew/bin`、`/usr/local/bin` 和 `~/.opencode/bin`。Paseo 入口不可用时还会检查 `/Applications` 和 `~/Applications` 中的 `Paseo.app/Contents/Resources/bin/paseo`。如果依赖版本管理器或自定义 home，请在已配置好环境的终端运行并核对预览路径。
+
+### Windows
+
+双击 `Paseo-Easy.exe` 或 `Paseo-Easy-Wizard.cmd` 打开向导，也可在 PowerShell 中先运行检查。
 
 ```powershell
 .\Paseo-Easy.cmd --mode check
 ```
 
+### 两个平台的检查项
+
 | 检查内容 | 发现问题时如何处理 |
 | --- | --- |
-| Python | 从 [Python Windows](https://www.python.org/downloads/windows/) 安装，重新打开终端，确认 `py -3 --version` 或 `python --version` |
+| Python | 从 [Python](https://www.python.org/downloads/) 获取对应系统版本，重新打开终端，确认 `py -3 --version` 或 `python3 --version` |
 | Codex | 按 [Codex CLI](https://developers.openai.com/codex/cli/) 安装、启动并登录。仅使用桌面版且找不到 CLI 时跳过 Codex 写入 |
 | Paseo | 安装并启动 [Paseo](https://paseo.sh/)，完成首次初始化，保持本地服务在线。PATH 入口失效会尝试桌面版自带的 CLI |
 | Antigravity、OpenCode | 根据 [Paseo Provider 文档](https://paseo.sh/docs/providers) 配置所需客户端，分别确认 `agy models` 和 `opencode auth list`。某个必要入口未就绪时，Paseo 模块跳过写入，Codex 可单独运行 |
@@ -26,10 +53,11 @@
 
 | 配置 | 定位优先级 | 写入边界 |
 | --- | --- | --- |
-| Codex | `CODEX_HOME` → `%USERPROFILE%\.codex` | 全局 AGENTS.md、config.toml |
-| Paseo | `--paseo-home` → `PASEO_HOME` → `%USERPROFILE%\.paseo` | 本机服务 home 下的 config.json |
+| Codex | `CODEX_HOME` → 用户目录下的 `.codex` | 全局 AGENTS.md、config.toml |
+| Paseo | `--paseo-home` → `PASEO_HOME` → 用户目录下的 `.paseo` | 本机服务 home 下的 config.json |
 | 指定项目 | `--project` 后接目录绝对路径 | 只读规则链及指定目录下的配置 |
-| 报告与备份 | `%LOCALAPPDATA%\PaseoEasy` | reports 存摘要，backups 存私有原件 |
+| Windows 报告与备份 | `%LOCALAPPDATA%\PaseoEasy` | reports 存摘要，backups 存私有原件 |
+| macOS 报告与备份 | `~/Library/Application Support/PaseoEasy` | reports 存摘要，backups 下的每次备份目录权限为 `0700` |
 
 存在 `PASEO_HOST`、服务状态不明、目录不一致、文件含链接或版本不兼容时，相关修改跳过。脚本不扫描全盘，不修改注册表或系统环境变量。非标准项目根标记、受管策略与客户端附加指令须由 Agent 或本人再核对。
 
@@ -111,6 +139,12 @@
 .\Paseo-Easy.cmd --mode rollback --run-id "替换为单个备份编号"
 ```
 
+macOS 使用同一份报告中的备份编号。
+
+```sh
+sh ./Paseo-Easy.command --mode rollback --run-id "替换为单个备份编号"
+```
+
 回滚核对路径、原件和写入后的哈希。后续人工修改会阻止覆盖，请在本机比较备份和现状。回滚本身也会备份被替换的内容。恢复 Paseo 后自行重载或重启客户端并新建会话。遇到中断，按 backups 对应目录中的 journal.json 逐项核对。禁止将备份外发。
 
 ## 维护与参考
@@ -119,6 +153,10 @@
 python -B -m unittest discover -s tests -v
 ```
 
-测试使用临时目录和模拟 CLI。Windows 启动器另做离线检查。未覆盖真实推理、账户权限、插件运行效果或 macOS。
+macOS 使用 `python3 -B -m unittest discover -s tests -v`。测试使用临时目录和模拟 CLI，覆盖当前平台启动器、配置写入和回滚。未覆盖真实推理、账户权限或插件运行效果。
+
+在已准备好 Python 3.11+ 和 PyInstaller 6 的 Mac 上执行 `sh scripts/build_macos.sh`，脚本先跑测试再构建 `dist/Paseo-Easy.app`。双击该应用会打开浏览器向导。构建目标沿用当前 Python 的架构，未配置 Developer ID 签名或公证。
+
+跨平台生成双架构免安装包时，先运行全量测试，再执行 `python -B scripts/package_macos.py`。脚本从 Astral 的 python-build-standalone 发布页下载固定版本的 CPython 与许可文件，核验 SHA256 后写入 `dist/Paseo-Easy-macOS.zip`。构建机需要支持 zstd 的 tar。运行端无需这些构建工具。
 
 [GPT-6.3 Astra 迁移](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra.md) · [AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md) · [记忆管理](https://learn.chatgpt.com/docs/customization/memories?surface=app) · [Paseo 配置](https://paseo.sh/docs/configuration) · [角色配置](https://paseo.sh/docs/agent-profiles)

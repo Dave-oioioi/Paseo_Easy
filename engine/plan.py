@@ -12,7 +12,11 @@ from .storage import Blocked, apply, local, parse, read, rollback, sha, encoded
 def resource_root():
     frozen = getattr(sys, "_MEIPASS", None)
     if frozen:
-        return Path(frozen)
+        root = Path(frozen)
+        # PyInstaller cross-links data from Frameworks to Resources in a macOS app.
+        if sys.platform == "darwin" and root.parts[-2:] == ("Contents", "Frameworks"):
+            return root.parent / "Resources"
+        return root
     return Path(__file__).resolve().parents[1]
 
 
@@ -53,6 +57,8 @@ def targets(args):
 
 
 def state_dir():
+    if sys.platform == "darwin":
+        return local(Path.home() / "Library/Application Support/PaseoEasy")
     return local(Path(os.getenv("LOCALAPPDATA") or Path.home()) / "PaseoEasy")
 
 
@@ -175,7 +181,7 @@ def apply_plan(draft, cli, scope, report):
 
 def save_report(report):
     location = state_dir() / "reports" / (storage.stamp() + ".json")
-    local(location.parent).mkdir(exist_ok=True, parents=True)
+    local(location.parent).mkdir(mode=0o700, exist_ok=True, parents=True)
     with location.open("xb") as out:
         out.write(encoded(report))
     return location

@@ -1,4 +1,4 @@
-"""Windows deployment and local previews. Entry point: python -m engine."""
+"""Local deployment and previews. Entry point: python -m engine."""
 import argparse
 import json
 import sys
