@@ -27,7 +27,7 @@ def parser():
 
 def summary(report):
     env = report["environment"]
-    print("Paseo Easy 2.2  |  " + env["os"] + "  ·  Python " + env["python"])
+    print("Paseo Easy 1.0  |  " + env["os"] + "  ·  Python " + env["python"])
     for key in ("tools","auth"):
         print("  ".join(f"{name} {value}" for name,value in env[key].items()))
     if env.get("paseo_fallback"):

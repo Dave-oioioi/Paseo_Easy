@@ -1,8 +1,8 @@
 # Paseo Easy 部署与配置
 
-[返回项目首页](./README.md) · [Agent 重制任务](./codex/Codex%20全面重制.json) · [Paseo 配置源](./paseo/managed.json)
+[返回项目首页](./README.md) · [Paseo 配置源](./paseo/managed.json)
 
-> 2.3 新增免安装五步 Apple 风格图形向导（`.\Paseo-Easy-Wizard.cmd` 或打包后的单文件 `Paseo-Easy.exe`）。除保留原有环境值与八个受管角色提示外，支持按需开启本机已就绪的其他 Agent，并支持为单个角色指定入口 Agent、模型与思考强度；后续升级提示词时自动保留用户已选模型与档位。可离线打开 [交互演示](./docs/index.html)。
+> v1.0.0 提供免安装五步无边框图形向导（`Paseo-Easy.exe` 或 `.\Paseo-Easy-Wizard.cmd`）与完整命令行模式。除保留原有环境值与八个受管角色提示外，支持按需开启本机已就绪的其他 Agent、4 款推荐插件、Better Paseo 翻译与本地语音，并支持为单个角色指定入口 Agent、权限模式、模型与思考强度；后续升级提示词时自动保留用户自选偏好。
 
 ## 首次运行
 

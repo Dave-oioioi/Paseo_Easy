@@ -353,7 +353,7 @@ class Isolated(unittest.TestCase):
         env=dict(os.environ,USERPROFILE=str(self.user),ProgramFiles=str(self.base),
                  PATH=os.pathsep.join(map(str,[binary,Path(sys.executable).parent,system/"System32",system])))
         env["ProgramFiles(x86)"]=str(self.base)
-        result=subprocess.run([str(system/"System32/cmd.exe"),"/d","/c",str(ROOT/"Paseo-Easy-Auto.cmd")],
+        result=subprocess.run([str(system/"System32/cmd.exe"),"/d","/c",str(ROOT/"Paseo-Easy.cmd"),"--mode","auto"],
                               cwd=ROOT,env=env,capture_output=True,timeout=45)
         self.assertEqual(result.returncode,0,(result.stdout.decode(errors="replace"),result.stderr))
         self.assertEqual(len(json.loads((self.ph/"config.json").read_bytes())["daemon"]["agentProfiles"]),8)
